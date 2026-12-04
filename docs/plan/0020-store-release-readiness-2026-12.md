@@ -44,7 +44,7 @@ cd frontend && npm run build && npx cap sync android && (cd android && ./gradlew
 | 키 비밀번호 | macOS 키체인 `dandani-upload-key` (저장소·로그에 두지 않음) |
 | 백업 | iCloud Drive `yetimates-key-backups/dandani-upload-key-2026-12-04.tar.gz.enc` (AES-256, 복호 암호는 키체인 `dandani-upload-key-backup`) |
 
-서명 빌드 때는 `frontend/android/keystore.properties`(git 제외)를 만들어 위 키를 가리킨다. 복구:
+1.1.0(23) 서명 빌드와 Play 확인은 [Android 비공개 테스트 업로드 점검표](0020-android-closed-track.md)를 따른다. 암호화 백업 복구:
 `security find-generic-password -a dandani -s dandani-upload-key-backup -w | openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -pass stdin -in <백업 파일> | tar -xzf -`
 
 과거 `create-keystore.sh`에 들어 있던 비밀번호는 Git 이력에 남아 있다. 그 비밀번호로 만든 키를 쓰고 있었다면 새 업로드 키로 바꾼다.
