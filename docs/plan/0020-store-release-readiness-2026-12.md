@@ -18,6 +18,21 @@
 | Android 서명 | `keystore.properties`와 릴리스 keystore가 이 Mac 어디에도 없음. Play 앱 서명 사용 여부는 콘솔에서 대표 확인 필요 |
 | 위생 작업 | 브랜치 `ai/release-hygiene`(7929f43): 키 스크립트 비밀번호 제거, 릴리스 WebView 디버깅 끔, compile/target SDK 36·minSdk 24, Capacitor CLI 8.0.0, 버전 iOS 1.1.0(5)·Android 1.1.0(23). 프런트엔드 테스트 33개·lint·빌드 통과. JDK·SDK 36이 없어 Gradle 빌드는 미검증 |
 
+### Android 빌드 도구 (2026-12-04 설치, 기존 설정은 바꾸지 않음)
+
+| 도구 | 위치 | 설치 방법 |
+|---|---|---|
+| JDK 21 (openjdk 21.0.13) | `/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home` | `brew install openjdk@21` (keg-only, 시스템 `java`와 셸 설정은 건드리지 않음) |
+| Android command-line tools (`sdkmanager`) | `/opt/homebrew/bin/sdkmanager` | `brew install --cask android-commandlinetools` |
+| Android SDK: platform-tools, platforms;android-36, build-tools;36.0.0·35.0.0 | `~/Library/Android/sdk` | `sdkmanager --sdk_root=~/Library/Android/sdk ...`, 라이선스 동의. 35.0.0은 Gradle이 자동 설치 |
+
+빌드 확인(브랜치 `ai/release-hygiene`): 아래로 서명 없는 `app-release.aab`(약 9.7 MB)가 만들어진다. 서명은 업로드 키를 확보한 뒤 `keystore.properties`로 한다.
+
+```sh
+export JAVA_HOME=/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home ANDROID_HOME=~/Library/Android/sdk
+cd frontend && npm run build && npx cap sync android && (cd android && ./gradlew bundleRelease)
+```
+
 과거 `create-keystore.sh`에 들어 있던 비밀번호는 Git 이력에 남아 있다. 그 비밀번호로 만든 키를 쓰고 있었다면 새 업로드 키로 바꾼다.
 
 ## 앱이 실제로 보내는 데이터
