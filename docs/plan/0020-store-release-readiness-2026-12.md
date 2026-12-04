@@ -74,3 +74,64 @@ CTO 권장: **A**. 앱 지표는 자체 이벤트로 남기면서 선언을 최�
 - 되새긴 하루마다 누브가 하나씩 쌓여요. 지난 문장과 되새긴 날은 문장 기록과 누브 장부에서 볼 수 있어요.
 - 같은 문장을 3일 연속 되새기면 작심삼일 엽서와 특별한 배경을 받을 수 있어요.
 - 마음에 드는 문장은 엽서로 만들어 간직하거나 이미지로 공유할 수 있어요. 다른 사람들이 되새기는 문장도 둘러보세요.
+
+## 대표 승인 후 과거 자체 이용 기록 정리
+
+[일회성 SQL](../../workers/schemas/schema_v261204_anonymize_user_events.sql)은 D1 `user_events`의
+접속 IP를 NULL로 바꾸고 User-Agent를 현재 Worker의 운영체제 계열로 축약한다. 사용자 ID·세션 ID와
+이벤트 자체는 유지된다. 최신 Worker가 신규 행에 IP를 저장하지 않는 상태인지 확인한 뒤 진행한다.
+
+1. 저장소 루트에서 SQL 파일 상단 주석의 `SELECT COUNT(*) AS affected_rows …`만 복사해 실행한다.
+   `cd workers` 후 `npx wrangler d1 execute dandani-db --remote --command "<주석의 SELECT>"`로
+   대상 행 수만 기록한다. 원본 IP나 User-Agent는 조회하거나 출력하지 않는다.
+2. 대표 승인 및 대상 DB 확인 후 `workers/`에서 딱 한 번 실행한다.
+
+   ```sh
+   npx wrangler d1 execute dandani-db --remote --file=schemas/schema_v261204_anonymize_user_events.sql
+   ```
+
+3. 같은 읽기 전용 쿼리를 다시 실행해 `affected_rows = 0`인지 확인한다. 정리가 확인되면 두 공개
+   방침과 초안의 한국어·영어 `TODO-after-cleanup` 주석 안 문장을 본문에 반영한다.
+
+## 자체 이용 기록 자동 삭제
+
+기존 Worker cron의 매일 09:30 UTC(한국 시간 18:30) 실행에서 예약 시각 기준 365일이 지난
+`page_visit`이 아닌 `user_events` 행을 삭제하고, `page_visit` 행은 되새긴 일수 계산(`phrase-dates.js`)에 쓰이므로
+지우지 않고 `event_data`·`session_id`·`user_agent`만 비운다(사용자 ID와 날짜만 남음). 각각 오래된 순서로
+500행씩 최대 10회 처리한다.
+배치가 중간에 실패하면 완료된 배치는 유지되고 다음 실행이 남은 행을 처리한다.
+
+[날짜 인덱스 마이그레이션](../../workers/schemas/schema_v261204_user_events_retention_index.sql)은
+배치가 매번 전체 테이블을 읽는 비용을 피하기 위해 Worker 출시 전에 적용한다.
+그래서 1년이 지나도 활성 문장의 방문 일수는 줄지 않는다.
+
+수동 실행의 배치 1회에 해당하는 SQL은 아래와 같다. 예약 실행과 같은 기준으로 재현하려면
+`'now'`를 해당 예약 시각의 UTC ISO 문자열로 바꾼다. 한 실행과 동일한 상한을 적용하려면
+삭제된 행이 500개 미만일 때 또는 10회에 도달했을 때 중단한다.
+
+```sql
+DELETE FROM user_events
+WHERE id IN (
+  SELECT id FROM user_events
+  WHERE event_type != 'page_visit' AND created_at < datetime('now', '-365 days')
+  ORDER BY created_at, id
+  LIMIT 500
+);
+UPDATE user_events SET event_data = '{}', session_id = NULL, user_agent = NULL
+WHERE id IN (
+  SELECT id FROM user_events
+  WHERE event_type = 'page_visit' AND created_at < datetime('now', '-365 days')
+    AND (event_data != '{}' OR session_id IS NOT NULL OR user_agent IS NOT NULL)
+  ORDER BY created_at, id
+  LIMIT 500
+);
+```
+
+## 개인정보 개정 후속 출시에 필요한 결정
+
+- 삭제 기능은 대표 승인 후 앱·웹과 Worker, 방침의 출시 시점을 맞춘다. 기존 `X-User-ID`는 앱·브라우저가
+  제시하는 식별값이다. 구버전의 ID 형식과 웹 분석 서비스에 전송된 ID를 고려해 출시 전 삭제 권한을
+  확인한다. 여러 탭이나 구버전에서 동일한 ID로 후속 쓰기가 발생하면 그 쓰기는 별개 요청으로 처리된다.
+- D1 삭제 시 날짜별 봉인 루트는 보존된다. 삭제된 원장으로 과거 봉인에 대한 새 증명을 만들 수 없으며,
+  외부로 공유한 사본, 웹 분석의 기존 데이터, D1 복구 보존기간은 각 처리 경로에서 검토한다.
+- 콘솔 응답은 [스토어 개인정보 선언 입력표](0020-store-declarations.md)를 따른다.

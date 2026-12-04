@@ -4,10 +4,8 @@ let analytics;
 
 beforeEach(() => {
   jest.resetModules();
-  jest.useFakeTimers();
   localStorage.clear();
   sessionStorage.clear();
-  delete window.posthog;
   global.fetch = jest.fn().mockResolvedValue({ ok: true });
   jest.spyOn(Date, 'now').mockReturnValue(1789038000000);
   jest.spyOn(Math, 'random').mockReturnValue(0.25);
@@ -15,13 +13,11 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  jest.clearAllTimers();
-  jest.useRealTimers();
   jest.restoreAllMocks();
   delete global.fetch;
 });
 
-test('first visit and later phrase events use the same stored user without PostHog', async () => {
+test('first visit and later phrase events use the same stored user', async () => {
   analytics.initAnalytics();
   const [, visit] = fetch.mock.calls[0];
   expect(visit.headers['X-User-ID']).not.toBe('anonymous');
@@ -44,27 +40,6 @@ test('an unavailable analytics endpoint does not reject the user action', async 
   await expect(analytics.logEvent('phrase_shared', { method: 'copy' })).resolves.toBeUndefined();
   expect(localStorage.getItem('dandani_user_id')).toBeTruthy();
 });
-
-test('PostHog capture failure does not prevent the backend visit', () => {
-  window.posthog = { identify: jest.fn(), capture: () => { throw new TypeError('blocked'); } };
-  analytics.initAnalytics();
-  expect(fetch).toHaveBeenCalledTimes(1);
-});
-
-test('native visits still reach the backend and never call PostHog', () => {
-  const { Capacitor } = require('@capacitor/core');
-  jest.spyOn(Capacitor, 'isNativePlatform').mockReturnValue(true);
-  window.posthog = { identify: jest.fn(), capture: jest.fn(), people: { set_once: jest.fn() } };
-  analytics.initAnalytics();
-  analytics.logOnboardingComplete();
-  jest.runOnlyPendingTimers();
-
-  expect(fetch).toHaveBeenCalledTimes(2);
-  expect(window.posthog.identify).not.toHaveBeenCalled();
-  expect(window.posthog.capture).not.toHaveBeenCalled();
-  expect(window.posthog.people.set_once).not.toHaveBeenCalled();
-});
-
 
 test('a fresh visit and phrase creation send the same generated identity', async () => {
   fetch.mockResolvedValue({ ok: true, json: async () => ({ id: 'created-phrase' }) });

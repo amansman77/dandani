@@ -1,11 +1,7 @@
+import { sendUserWrite } from '../api/user-writes';
 import { getUserId } from '../utils/userId';
 import { getClientTimeHeaders } from '../utils/clientTime';
 import { API_URL } from '../api/config';
-import { shouldLoadThirdPartyAnalytics } from './third-party-analytics';
-
-const POSTHOG_WAIT_MS = 3000;
-const POSTHOG_POLL_MS = 100;
-
 const BACKEND_ALLOWED_EVENT_TYPES = new Set([
   'page_visit',
   'practice_view',
@@ -33,13 +29,6 @@ const BACKEND_ALLOWED_EVENT_TYPES = new Set([
   'onboarding_complete'
 ]);
 
-// D1로 보낸 이벤트 가운데 PostHog에도 따로 남기는 것. 챌린지 시절 이벤트의 별칭과
-// 매핑이 여기 있었는데, 그 이벤트를 보내는 곳이 없어 2026-10-23에 걷어냈다.
-// 위 허용 목록은 D1 CHECK 제약과 함께 움직여야 해서 그대로 둔다.
-const POSTHOG_EVENT_MAP = {
-  page_visit: '$pageview',
-};
-
 function getSessionId() {
   let sessionId = sessionStorage.getItem('dandani_session_id');
   if (!sessionId) {
@@ -49,45 +38,11 @@ function getSessionId() {
   return sessionId;
 }
 
-function capturePostHog(eventName, properties) {
-  if (!window.posthog) return false;
-  // Analytics and the phrase API share the same ID, including the first visit.
-  window.posthog.identify(getUserId());
-  window.posthog.capture(eventName, {
-    service_id: 'dandani',
-    environment: process.env.REACT_APP_ENVIRONMENT || (process.env.NODE_ENV === 'production' ? 'prod' : 'dev'),
-    ...properties,
-    timestamp: new Date().toISOString(),
-  });
-  return true;
-}
-
-function tryCapture(eventName, properties) {
-  try {
-    return capturePostHog(eventName, properties);
-  } catch (error) {
-    // Third-party analytics is an optional boundary; never log payloads or IDs.
-    console.debug({ event: 'posthog_capture_failed', error_type: error.name });
-    return true;
-  }
-}
-
-export function logPostHogEvent(eventName, properties = {}) {
-  if (!shouldLoadThirdPartyAnalytics() || tryCapture(eventName, properties)) return;
-  let elapsed = 0;
-  const timer = setInterval(() => {
-    elapsed += POSTHOG_POLL_MS;
-    if (tryCapture(eventName, properties) || elapsed >= POSTHOG_WAIT_MS) clearInterval(timer);
-  }, POSTHOG_POLL_MS);
-}
-
 export async function logEvent(eventType, eventData = {}) {
   try {
     const userId = getUserId();
-    const mappedEvent = POSTHOG_EVENT_MAP[eventType];
-    if (mappedEvent) logPostHogEvent(mappedEvent, { ...eventData, event_type: eventType });
     if (!BACKEND_ALLOWED_EVENT_TYPES.has(eventType)) return;
-    const response = await fetch(`${API_URL}/api/analytics/event`, {
+    const response = await sendUserWrite(`${API_URL}/api/analytics/event`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
