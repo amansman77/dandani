@@ -27,7 +27,7 @@ Yetimates가 운영하는 단단이는 필요한 문장을 골라 매일 아침 
 
 새 자체 이용 기록에는 접속 IP 주소를 저장하지 않으며, User-Agent에서 운영체제 계열만 추출해 저장합니다.
 
-<!-- TODO-after-cleanup: 2026년 12월 4일 이전에는 자체 이용 기록에 접속 IP 주소와 전체 브라우저 정보를 저장했으며, 해당 정보는 익명 처리했습니다. -->
+2026년 12월 4일 이전에는 자체 이용 기록에 접속 IP 주소와 전체 브라우저 정보를 저장했으며, 2026년 12월 4일에 IP 주소를 삭제하고 브라우저 정보를 운영체제 계열로 바꿨습니다. 복구용 이력과 작업 전 백업에 남은 사본은 7일 안에 삭제됩니다.
 
 ## 2. 다른 사람들의 아침에 표시되는 정보
 
@@ -92,7 +92,7 @@ Dandani, operated by Yetimates, helps you choose a sentence and reflect on it ea
 
 New first-party usage records store the operating system family derived from the User-Agent. They do not store the connection IP address.
 
-<!-- TODO-after-cleanup: Before December 4, 2026, we stored connection IP addresses and full browser information in first-party usage records. We have anonymized that information. -->
+Before December 4, 2026, we stored connection IP addresses and full browser information in first-party usage records. On December 4, 2026 we deleted the IP addresses and reduced browser information to the operating system family. Copies in recovery history and in the pre-change backup are deleted within 7 days.
 
 ## 2. Community phrases
 
