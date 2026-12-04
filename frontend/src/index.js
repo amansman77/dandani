@@ -2,10 +2,8 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { ThemeProvider, createTheme } from '@mui/material/styles';
 import CssBaseline from '@mui/material/CssBaseline';
-import { PostHogProvider } from 'posthog-js/react';
 import App from './App';
 import { initAnalytics } from './analytics/analytics';
-import { loadGoogleAnalytics, shouldLoadThirdPartyAnalytics } from './analytics/third-party-analytics';
 import { COLOR, FONT } from './theme/tokens';
 
 // 팔레트엔 원래 Story Feed 시절 색(파랑 #3f7198 / 빨강 #df4846 / 초록 …)이
@@ -40,35 +38,6 @@ const theme = createTheme({
   },
 });
 
-// PostHog 설정
-const posthogApiKey = process.env.REACT_APP_POSTHOG_KEY;
-const posthogHost = process.env.REACT_APP_POSTHOG_HOST || 'https://us.i.posthog.com';
-
-const useThirdPartyAnalytics = shouldLoadThirdPartyAnalytics();
-if (useThirdPartyAnalytics && !posthogApiKey) {
-  console.warn('[PostHog] REACT_APP_POSTHOG_KEY is not set. PostHog analytics will not work.');
-}
-
-const posthogOptions = {
-  api_host: posthogHost,
-  person_profiles: 'identified_only', // 익명 사용자도 추적
-  capture_pageview: false, // 수동으로 페이지뷰를 캡처하므로 자동 캡처 비활성화
-  capture_pageleave: true, // 페이지 이탈 캡처
-  autocapture: true, // 자동 이벤트 캡처 활성화
-  loaded: (posthog) => {
-    // PostHog 인스턴스를 window에 명시적으로 설정
-    if (typeof window !== 'undefined') {
-      window.posthog = posthog;
-    }
-    // PostHog가 떴을 때도 한 번 부른다(내부 가드로 중복 실행은 막힌다).
-    // 다만 이제 initAnalytics는 아래에서 이미 호출됐을 것이다 — PostHog가
-    // 안 뜨는 환경에서도 방문 기록이 남아야 하기 때문.
-    initAnalytics();
-  },
-};
-
-loadGoogleAnalytics();
-// PostHog가 뜨든 안 뜨든(광고 차단·추적 방지) 우리 방문 기록은 남아야 한다.
 initAnalytics();
 
 const app = (
@@ -80,10 +49,6 @@ const app = (
 const root = ReactDOM.createRoot(document.getElementById('root'));
 root.render(
   <React.StrictMode>
-    {useThirdPartyAnalytics ? (
-      <PostHogProvider apiKey={posthogApiKey} options={posthogOptions}>
-        {app}
-      </PostHogProvider>
-    ) : app}
+    {app}
   </React.StrictMode>
 );

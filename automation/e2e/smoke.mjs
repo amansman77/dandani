@@ -49,11 +49,8 @@ async function runSmokeTest() {
   });
   // BASE_URL로 이미 배포된 미리보기를 검사할 때는 API 주소가 다르므로 호스트와 상관없이 가로챈다.
   await page.route('**/api/**', (route) => respondToApi(route, state));
-  const webAnalytics = shouldStartServer ? [
-    page.waitForRequest(request => new URL(request.url()).hostname === 'www.googletagmanager.com'),
-    page.waitForRequest(request => new URL(request.url()).origin === TEST_POSTHOG_ORIGIN),
-  ] : [];
-  await Promise.all([page.goto(baseUrl, { waitUntil: 'domcontentloaded' }), ...webAnalytics]);
+  const externalAnalytics = observeExternalAnalytics(page);
+  await page.goto(baseUrl, { waitUntil: 'domcontentloaded' });
 
   await page.getByRole('button', { name: '건너뛰기', exact: true }).click({ timeout: 10000 });
   await submitPhrase(page, '천천히 해도 괜찮다');
@@ -71,6 +68,7 @@ async function runSmokeTest() {
   if (productionRequests.length > 0) {
     throw new Error(`Requests reached the production API: ${productionRequests.join('; ')}`);
   }
+  assertNoExternalAnalytics(externalAnalytics, 'web');
   if (shouldStartServer) {
     await assertNativeAnalytics(browser, 'ios');
     await assertNativeAnalytics(browser, 'android');
@@ -128,23 +126,31 @@ async function assertNativeAnalytics(browser, platform) {
       else window.webkit = { messageHandlers: { bridge: { postMessage() {} } } };
     }, platform);
     const page = await context.newPage();
-    const externalAnalytics = [];
-    page.on('request', request => {
-      const { hostname, origin } = new URL(request.url());
-      if (/(^|\.)(googletagmanager\.com|posthog\.com)$/.test(hostname) || origin === TEST_POSTHOG_ORIGIN) {
-        externalAnalytics.push(hostname);
-      }
-    });
+    const externalAnalytics = observeExternalAnalytics(page);
     await page.route(`${TEST_API_ORIGIN}/api/**`, route => respondToApi(route, { phrase: null }));
     const visit = page.waitForResponse(response =>
       response.url() === `${TEST_API_ORIGIN}/api/analytics/event` && response.status() === 200);
     await page.goto(baseUrl, { waitUntil: 'networkidle' });
     await visit;
-    if (await page.evaluate(() => Boolean(window.posthog))) throw new Error(`PostHog initialized on ${platform}`);
-    if (externalAnalytics.length) throw new Error(`External analytics requested on ${platform}: ${externalAnalytics.join(', ')}`);
+    assertNoExternalAnalytics(externalAnalytics, platform);
   } finally {
     await context.close();
   }
+}
+
+function observeExternalAnalytics(page) {
+  const hosts = [];
+  page.on('request', request => {
+    const { hostname, origin } = new URL(request.url());
+    if (/(^|\.)(googletagmanager\.com|google-analytics\.com|posthog\.com)$/.test(hostname) || origin === TEST_POSTHOG_ORIGIN) {
+      hosts.push(hostname);
+    }
+  });
+  return hosts;
+}
+
+function assertNoExternalAnalytics(hosts, platform) {
+  if (hosts.length) throw new Error(`External analytics requested on ${platform}: ${hosts.join(', ')}`);
 }
 
 async function submitPhrase(page, text) {

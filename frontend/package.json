@@ -15,7 +15,6 @@
     "@mui/icons-material": "^5.17.1",
     "@mui/material": "^5.15.10",
     "crypto-js": "^4.2.0",
-    "posthog-js": "^1.150.0",
     "react": "^18.2.0",
     "react-dom": "^18.2.0",
     "react-scripts": "5.0.1",

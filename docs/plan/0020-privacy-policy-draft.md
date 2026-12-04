@@ -2,11 +2,9 @@
 
 ## 게시 전 확인
 
-- 이 문안은 외부 이용 분석이 꺼진 앱 업데이트와 ‘내 데이터 삭제’ 기능 및 API를 함께 게시하는 경우를 기준으로 한다. 앱 배포 및 방침 게시 전 대표 승인이 필요하다.
-- 운영자·보호책임자 정보, 항목별 보유기간 및 집행 방법, D1 복구 보존기간, 수탁사별 처리국가·국외 이전 근거를 확정해 중괄호 값을 치환한다. GA4 및 PostHog 보유기간과 설정은 운영 콘솔에서 확인한다.
-- 법무 검토 M-7의 유예 문구를 반영했다. 게시 전 정리가 완료되면 양쪽 언어에서 과거 IP·브라우저 정보 문장을 제거한다. 유예 문구로 게시한다면 대표가 2027년 3월 31일 정리 기한을 확정한다.
-- 이메일 요청은 지원팀의 사용자 ID 확인 방법과 본인 확인 절차를 마련한 뒤 처리한다. 아래 10일 처리 기한과 변경 공지 일정은 운영 절차에 반영한다.
-- 웹 분석 제거를 결정하면 [웹 분석 제거 시 문안](0020-web-no-third-party-analytics.md)을 반영한다.
+- 2026-12-04 대표 결정에 따라 앱·웹의 자체 이용 기록, 데이터 삭제 기능, 365일 자동 삭제가 적용된 상태를 기준으로 한다.
+- 문의와 권리 행사 요청은 법정 보존 의무가 있는 경우를 제외하고 처리 완료 후 지체 없이 삭제한다.
+- 과거 IP·브라우저 정보 정리와 검증이 완료되면 두 공개 경로와 아래 전문에서 `TODO-after-cleanup` 양쪽 언어 문장을 본문에 반영한다.
 
 ## 개인정보 처리방침 전문
 
@@ -20,16 +18,16 @@ Yetimates가 운영하는 단단이는 필요한 문장을 골라 매일 아침 
 
 | 처리 목적 | 처리 항목 | 보유기간 |
 | --- | --- | --- |
-| 이용자 및 기록 식별 | 무작위 사용자 ID | {{보유기간_사용자ID}} |
-| 문장 저장과 기록 제공, 다른 사람들의 아침 표시 | 작성하거나 고른 문장, 활성·은퇴 상태와 날짜 | {{보유기간_문장}} |
-| 되새기기와 누브 장부 제공 | 되새긴 날짜, 누브 내역과 누브 수, 누브 날짜 기준 시간대와 봉인용 식별값. 날짜 계산에 기기 시각과 시간대를 사용합니다. | {{보유기간_되새기기_누브}} |
-| 엽서 발행과 엽서함 제공 | 엽서에 담긴 문장, 날짜, 발행번호, 되새긴 일수, 배경과 저장 상태. 이전 버전에서 작성한 실천 기록과 그 내용도 포함됩니다. | {{보유기간_엽서_이전기록}} |
-| 서비스 이용 분석 및 개선 | 사용자·세션 ID, 화면 방문과 행동, 문장 ID·되새긴 일수 등 관련 값, 유입 캠페인 정보, 운영체제 계열 | {{보유기간_자체이용기록}} |
-| 웹 이용 분석(GA4) | 페이지 방문, URL, 리퍼러, 브라우저·기기 정보, 쿠키 식별자 | {{보유기간_GA4}} |
-| 웹 이용 분석(PostHog 사용 시) | 같은 무작위 사용자 ID, 페이지 방문·이탈, 클릭 등 페이지 상호작용, 브라우저·기기·유입 정보, 쿠키 또는 브라우저 저장소 식별자 | {{보유기간_PostHog}} |
-| 문의 및 권리 행사 처리 | 이용자가 이메일로 제공한 연락처, 요청 내용 및 확인에 필요한 정보 | {{보유기간_문의_권리요청}} |
+| 이용자 및 기록 식별 | 무작위 사용자 ID | 이용자가 삭제할 때까지 |
+| 문장 저장과 기록 제공, 다른 사람들의 아침 표시 | 작성하거나 고른 문장, 활성·은퇴 상태와 날짜 | 이용자가 삭제할 때까지 |
+| 되새기기와 누브 장부 제공 | 되새긴 날짜, 누브 내역과 누브 수, 누브 날짜 기준 시간대와 봉인용 식별값. 날짜 계산에 기기 시각과 시간대를 사용합니다. | 이용자가 삭제할 때까지 |
+| 엽서 발행과 엽서함 제공 | 엽서에 담긴 문장, 날짜, 발행번호, 되새긴 일수, 배경과 저장 상태. 이전 버전에서 작성한 실천 기록과 그 내용도 포함됩니다. | 이용자가 삭제할 때까지 |
+| 서비스 이용 분석 및 개선 | 사용자·세션 ID, 화면 방문과 행동, 문장 ID·되새긴 일수 등 관련 값, 유입 캠페인 정보, 운영체제 계열 | 수집일로부터 1년 (매일 자동 삭제). 단, 되새긴 일수 계산에 쓰는 방문 날짜는 1년이 지나면 다른 항목을 지우고 사용자 ID와 날짜만 남겨, 이용자가 삭제할 때까지 보관합니다. |
+| 문의 및 권리 행사 처리 | 이용자가 이메일로 제공한 연락처, 요청 내용 및 확인에 필요한 정보 | 처리 완료 후 지체 없이 삭제 (법령상 보존 의무가 있는 경우 해당 기간까지) |
 
-새 자체 이용 기록에는 접속 IP 주소를 저장하지 않으며, User-Agent에서 운영체제 계열만 추출해 저장합니다. 2026년 12월 4일 이전에 수집된 이용 기록에는 접속 IP 주소(IPv4는 일부 가림)와 브라우저 정보가 남아 있을 수 있으며, 2027년 3월 31일까지 삭제 또는 익명 처리합니다.
+새 자체 이용 기록에는 접속 IP 주소를 저장하지 않으며, User-Agent에서 운영체제 계열만 추출해 저장합니다.
+
+<!-- TODO-after-cleanup: 2026년 12월 4일 이전에는 자체 이용 기록에 접속 IP 주소와 전체 브라우저 정보를 저장했으며, 해당 정보는 익명 처리했습니다. -->
 
 ## 2. 다른 사람들의 아침에 표시되는 정보
 
@@ -41,25 +39,23 @@ Yetimates가 운영하는 단단이는 필요한 문장을 골라 매일 아침 
 
 | 수탁자 | 이전 국가 | 이전 항목 | 시기·방법 | 목적 | 보유기간 |
 | --- | --- | --- | --- | --- | --- |
-| [Cloudflare, Inc.](https://www.cloudflare.com/privacypolicy/) | 미국 등 Cloudflare 데이터센터 소재국 ({{Cloudflare_실제_처리국가}}) | 무작위 사용자 ID, 작성·선택한 문장, 되새기기·누브·엽서 기록, 자체 이용 기록 | 앱·웹 이용 시 HTTPS로 수시 전송 | 서비스 요청 처리 및 Cloudflare D1 저장 | 제1절의 항목별 보유기간 |
-| [Google LLC (GA4)](https://policies.google.com/privacy) | 미국 ({{GA4_추가_처리국가}}) | 제1절의 GA4 웹 이용 분석 항목 | 웹 이용 시 HTTPS로 수시 전송 | 웹 이용 분석 및 개선 | {{보유기간_GA4}} |
-| [PostHog, Inc.](https://posthog.com/privacy) | 미국 ({{PostHog_실제_처리국가}}) | 제1절의 PostHog 웹 이용 분석 항목 | PostHog가 활성화된 웹 이용 시 HTTPS로 수시 전송 | 웹 이용 분석 및 개선 | {{보유기간_PostHog}} |
+| [Cloudflare, Inc.](https://www.cloudflare.com/privacypolicy/) | 미국 등 Cloudflare 데이터센터 소재국 | 무작위 사용자 ID, 작성·선택한 문장, 되새기기·누브·엽서 기록, 자체 이용 기록 | 앱·웹 이용 시 HTTPS로 수시 전송 | 서비스 요청 처리 및 Cloudflare D1 저장 | 제1절의 항목별 보유기간 |
 
-국외 이전의 근거는 {{국외이전_근거}}입니다. Cloudflare로의 이전을 거부하려면 앱과 웹사이트 이용을 중단하거나 제4절에 따라 삭제를 요청하실 수 있습니다. Cloudflare로의 이전 없이 서비스를 이용할 수 없습니다.
+개인정보 보호법 제28조의8 제1항에 따라 이용자와의 계약 이행에 필요한 개인정보 처리위탁·보관을 위해 국외로 이전하며, 그 내용을 이 처리방침에 공개합니다. Cloudflare로의 이전을 거부하려면 앱과 웹사이트 이용을 중단하거나 제4절에 따라 삭제를 요청하실 수 있습니다. Cloudflare로의 이전 없이 서비스를 이용할 수 없습니다.
 
-iOS·Android 앱에서는 외부 이용 분석을 사용하지 않습니다. 웹의 GA4와 PostHog는 쿠키나 브라우저 저장소로 방문과 이용을 연결할 수 있습니다. 웹 분석을 제한하려면 브라우저에서 쿠키나 사이트 데이터를 차단·삭제하고, GA4에는 [Google Analytics 차단 부가 기능](https://tools.google.com/dlpage/gaoptout)을 사용할 수 있습니다. 쿠키 설정과 별도로 브라우저에서 분석 서비스 연결을 차단할 수 있습니다.
+단단이는 앱과 웹에서 서비스 이용 분석을 위해 단단이 자체 이용 기록을 처리합니다.
 
 이용자가 직접 공유를 선택할 때만 문장·링크·엽서 이미지가 선택한 서비스로 전달됩니다. 저희가 먼저 제3자에게 제공하지 않습니다.
 
 ## 4. 정보주체 권리와 행사 방법
 
-열람·정정·삭제·처리정지·동의 철회를 [support@yetimates.com](mailto:support@yetimates.com)으로 요청할 수 있습니다. 삭제는 앱 또는 웹의 **설정 → 내 데이터 삭제**에서 요청할 수도 있습니다.
+데이터를 삭제하려면 먼저 앱 또는 웹에서 **설정 → 내 데이터 삭제**를 이용해 주세요. 열람·정정·삭제·처리정지·동의 철회 요청은 [support@yetimates.com](mailto:support@yetimates.com)으로도 보낼 수 있습니다.
 
-이메일로 삭제를 원하시면 제목에 **삭제 요청**을 적고 지원팀에서 안내받은 방법으로 사용자 ID를 알려 주세요. 지원팀은 본인 확인 후 10일 이내에 요청을 처리하고 결과를 알려 드립니다. 삭제 범위는 사용자 ID로 연결되는 문장, 되새기기·누브·엽서, 이전 버전 기록 및 자체 이용 기록입니다. 앱에서 삭제하면 이 기기의 단단이 저장 데이터도 지워집니다. 삭제한 기록은 복구할 수 없습니다. 웹 분석 업체에 이미 전송된 정보에 대해 권리를 행사하려면 같은 이메일로 요청해 주세요.
+이메일로 삭제를 요청하려면 제목에 **삭제 요청**을 적고, 지원팀의 안내에 따라 사용자 ID와 앱 화면 캡처(예: 문장 기록 화면)를 보내 주세요. 지원팀은 화면 캡처로 본인 확인을 거친 후 삭제하며, 확인 후 10일 이내에 요청을 처리하고 결과를 알려 드립니다. 삭제 범위는 사용자 ID와 이에 연결되는 문장, 되새기기·누브·엽서, 이전 버전 기록 및 자체 이용 기록입니다. 앱에서 삭제하면 이 기기의 단단이 저장 데이터도 지워집니다. 이용자는 단단이에서 삭제한 기록을 복구할 수 없습니다.
 
 ## 5. 파기 절차와 방법
 
-보유기간이 지나거나 삭제 요청이 확인되면 해당 항목을 확인한 뒤 서비스 데이터베이스에서 지체 없이 삭제합니다. 법령에 따라 보존해야 하는 항목은 해당 기간 동안 별도로 보관한 뒤 파기합니다. 복구용 백업에 남아 있는 기록은 {{보유기간_백업}}이 만료되면 제거됩니다. 전자 기록은 보존기간이 끝나면 복구할 수 없도록 파기합니다.
+보유기간이 지나거나 삭제 요청이 확인되면 해당 항목을 확인한 뒤 서비스 데이터베이스에서 지체 없이 삭제합니다. 법령에 따라 보존해야 하는 항목은 해당 기간 동안 별도로 보관한 뒤 파기합니다. Workers Free 요금제에서 Cloudflare D1의 시점 복구 이력(Time Travel)은 7일간 보관되며, 삭제된 데이터는 삭제일로부터 7일이 지나면 복구 이력에서도 제거됩니다.
 
 ## 6. 안전성 확보조치
 
@@ -75,7 +71,7 @@ iOS·Android 앱에서는 외부 이용 분석을 사용하지 않습니다. 웹
 
 ## 9. 개인정보 보호책임자
 
-운영자 {{운영자_성명}}(Yetimates). 개인정보 보호책임자는 {{보호책임자_성명}}({{보호책임자_직책}})이며 연락처는 {{연락처}}입니다. 개인정보 관련 문의·불만·열람·삭제 요청은 [support@yetimates.com](mailto:support@yetimates.com)으로 보내 주세요.
+단단이 운영자와 개인정보 보호책임자는 황호성(Yetimates 대표)입니다. 개인정보 관련 문의·불만·열람·삭제 요청은 [support@yetimates.com](mailto:support@yetimates.com)으로 보내 주세요.
 
 # Privacy Policy
 
@@ -87,16 +83,16 @@ Dandani, operated by Yetimates, helps you choose a sentence and reflect on it ea
 
 | Purpose | Data processed | Retention |
 | --- | --- | --- |
-| Identify users and link records | Randomly generated user ID | {{보유기간_사용자ID}} |
-| Manage sentences and histories, and show community phrases | Sentences you write or choose, active or retired status, and dates | {{보유기간_문장}} |
-| Provide reflections and the Nuv ledger | Reflection dates, Nuv transactions and totals, Nuv time zone, and a value used to seal the ledger. We use device time and time zone to calculate dates. | {{보유기간_되새기기_누브}} |
-| Issue postcards and provide saved postcards | Sentence, date, issue number, reflection days, background and saved status. This includes practice records and their content from earlier versions. | {{보유기간_엽서_이전기록}} |
-| Analyze and improve the service | User and session IDs, screen visits and actions, details such as sentence ID and reflection days, referral campaign, and operating system family | {{보유기간_자체이용기록}} |
-| Website analytics (GA4) | Page visits, URLs, referrers, browser and device information, and cookie identifiers | {{보유기간_GA4}} |
-| Website analytics (when PostHog is enabled) | The same randomly generated user ID, page visits and exits, clicks and other page interactions, browser, device and referral information, and identifiers in cookies or browser storage | {{보유기간_PostHog}} |
-| Respond to inquiries and rights requests | Contact details, request details and verification information you provide by email | {{보유기간_문의_권리요청}} |
+| Identify users and link records | Randomly generated user ID | Until you delete it |
+| Manage sentences and histories, and show community phrases | Sentences you write or choose, active or retired status, and dates | Until you delete it |
+| Provide reflections and the Nuv ledger | Reflection dates, Nuv transactions and totals, Nuv time zone, and a value used to seal the ledger. We use device time and time zone to calculate dates. | Until you delete it |
+| Issue postcards and provide saved postcards | Sentence, date, issue number, reflection days, background and saved status. This includes practice records and their content from earlier versions. | Until you delete it |
+| Analyze and improve the service | User and session IDs, screen visits and actions, details such as sentence ID and reflection days, referral campaign, and operating system family | One year from collection (deleted automatically each day). Visit dates used to count reflection days keep only the user ID and date after one year, until you delete your data. |
+| Respond to inquiries and rights requests | Contact details, request details and verification information you provide by email | Deleted without delay after the request is resolved, unless the law requires longer retention |
 
-New first-party usage records store the operating system family derived from the User-Agent. They do not store the connection IP address. Usage records collected before December 4, 2026 may contain connection IP addresses (partially masked for IPv4) and browser information. We will delete or anonymize those values by March 31, 2027.
+New first-party usage records store the operating system family derived from the User-Agent. They do not store the connection IP address.
+
+<!-- TODO-after-cleanup: Before December 4, 2026, we stored connection IP addresses and full browser information in first-party usage records. We have anonymized that information. -->
 
 ## 2. Community phrases
 
@@ -108,25 +104,23 @@ We entrust the processing below to service providers to operate Dandani. This ma
 
 | Processor | Destination | Data | Timing and method | Purpose | Retention |
 | --- | --- | --- | --- | --- | --- |
-| [Cloudflare, Inc.](https://www.cloudflare.com/privacypolicy/) | United States and other countries where Cloudflare operates data centers ({{Cloudflare_실제_처리국가}}) | Randomly generated user ID, sentences you write or choose, reflection, Nuv and postcard records, and first-party usage records | Sent over HTTPS during app and website use | Process service requests and store data in Cloudflare D1 | Periods listed in section 1 |
-| [Google LLC (GA4)](https://policies.google.com/privacy) | United States ({{GA4_추가_처리국가}}) | GA4 website analytics data listed in section 1 | Sent over HTTPS during website use | Website analytics and improvement | {{보유기간_GA4}} |
-| [PostHog, Inc.](https://posthog.com/privacy) | United States ({{PostHog_실제_처리국가}}) | PostHog website analytics data listed in section 1 | Sent over HTTPS during website use when PostHog is enabled | Website analytics and improvement | {{보유기간_PostHog}} |
+| [Cloudflare, Inc.](https://www.cloudflare.com/privacypolicy/) | United States and other countries where Cloudflare operates data centers | Randomly generated user ID, sentences you write or choose, reflection, Nuv and postcard records, and first-party usage records | Sent over HTTPS during app and website use | Process service requests and store data in Cloudflare D1 | Periods listed in section 1 |
 
-The basis for international transfers is {{국외이전_근거}}. You can decline transfers to Cloudflare by stopping use of the app and website or by requesting deletion as described in section 4. Those transfers are required to provide the service.
+Under Article 28-8(1) of the Personal Information Protection Act, we disclose in this policy that we transfer personal information overseas for outsourced processing and storage necessary to perform our contract with you. You can decline transfers to Cloudflare by stopping use of the app and website or by requesting deletion as described in section 4. Those transfers are required to provide the service.
 
-The iOS and Android apps do not use third-party usage analytics. On the website, GA4 and PostHog can use cookies or browser storage to link visits and interactions. To limit website analytics, block or clear cookies and site data in your browser, and use the [Google Analytics opt-out add-on](https://tools.google.com/dlpage/gaoptout) for GA4. You can also block connections to analytics services in your browser.
+Dandani processes first-party usage records to analyze how people use the app and website.
 
 When you choose to share, the sentence, link, or postcard image is sent to the service you select. We do not initiate those transfers.
 
 ## 4. Your rights and how to exercise them
 
-Email [support@yetimates.com](mailto:support@yetimates.com) to request access, correction, deletion, suspension of processing, or withdrawal of consent. You can also request deletion in the app or website through **Settings → Delete my data** (설정 → 내 데이터 삭제).
+To delete your data, first use **Settings → Delete my data** (설정 → 내 데이터 삭제) in the app or on the website. You can also email [support@yetimates.com](mailto:support@yetimates.com) to request access, correction, deletion, suspension of processing, or withdrawal of consent.
 
-For deletion by email, use **Deletion request** as the subject and follow support's instructions for providing your user ID. We will handle the request within 10 days of verifying your identity and let you know the outcome. Deletion covers sentences, reflection, Nuv and postcard records, records from earlier versions, and first-party usage records linked to your user ID. In-app deletion also clears Dandani data stored on this device. Deleted records cannot be restored. To exercise rights over data already sent to website analytics providers, email the same address.
+For deletion by email, use **Deletion request** as the subject and follow support’s instructions for sending your user ID and a screenshot from the app (for example, the phrase history screen). Support verifies your identity using the screenshot before deleting your data. We will handle the request and let you know the outcome within 10 days of verification. Deletion covers your user ID and linked sentences, reflections, Nuv and postcard records, records from earlier versions, and first-party usage records. In-app deletion also clears Dandani data stored on this device. You cannot restore deleted records through Dandani.
 
 ## 5. Deletion procedures and methods
 
-When a retention period expires or we verify a deletion request, we identify the relevant records and delete them from the service database without delay. Where the law requires retention, we keep those records separately until the required period expires. Records in recovery backups expire after {{보유기간_백업}}. We destroy electronic records at the end of their retention period so they cannot be recovered.
+When a retention period expires or we verify a deletion request, we identify the relevant records and delete them from the service database without delay. Where the law requires retention, we keep those records separately until the required period expires, then destroy them. On the Workers Free plan, Cloudflare D1 keeps seven days of point-in-time recovery history (Time Travel). Deleted data drops out of that history seven days after deletion.
 
 ## 6. Safeguards
 
@@ -142,6 +136,6 @@ We will announce changes in the app or on this page at least 7 days before they 
 
 ## 9. Privacy officer
 
-Dandani is operated by {{운영자_성명}} (Yetimates). The privacy officer is {{보호책임자_성명}} ({{보호책임자_직책}}), contact {{연락처}}. Send privacy questions, complaints, and access or deletion requests to [support@yetimates.com](mailto:support@yetimates.com).
+Hosung Hwang (Representative, Yetimates) operates Dandani and serves as its privacy officer. Send privacy questions, complaints, and access or deletion requests to [support@yetimates.com](mailto:support@yetimates.com).
 
 [← 단단이로 돌아가기 / Back to Dandani](/)

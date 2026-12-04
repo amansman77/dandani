@@ -90,8 +90,42 @@ CTO 권장: **A**. 앱 지표는 자체 이벤트로 남기면서 선언을 최�
    npx wrangler d1 execute dandani-db --remote --file=schemas/schema_v261204_anonymize_user_events.sql
    ```
 
-3. 같은 읽기 전용 쿼리를 다시 실행해 `affected_rows = 0`인지 확인한다. 정리를 완료한 뒤 공개 방침의
-   두 언어에서 과거 IP·브라우저 정보의 유예 문장을 제거한다.
+3. 같은 읽기 전용 쿼리를 다시 실행해 `affected_rows = 0`인지 확인한다. 정리가 확인되면 두 공개
+   방침과 초안의 한국어·영어 `TODO-after-cleanup` 주석 안 문장을 본문에 반영한다.
+
+## 자체 이용 기록 자동 삭제
+
+기존 Worker cron의 매일 09:30 UTC(한국 시간 18:30) 실행에서 예약 시각 기준 365일이 지난
+`page_visit`이 아닌 `user_events` 행을 삭제하고, `page_visit` 행은 되새긴 일수 계산(`phrase-dates.js`)에 쓰이므로
+지우지 않고 `event_data`·`session_id`·`user_agent`만 비운다(사용자 ID와 날짜만 남음). 각각 오래된 순서로
+500행씩 최대 10회 처리한다.
+배치가 중간에 실패하면 완료된 배치는 유지되고 다음 실행이 남은 행을 처리한다.
+
+[날짜 인덱스 마이그레이션](../../workers/schemas/schema_v261204_user_events_retention_index.sql)은
+배치가 매번 전체 테이블을 읽는 비용을 피하기 위해 Worker 출시 전에 적용한다.
+그래서 1년이 지나도 활성 문장의 방문 일수는 줄지 않는다.
+
+수동 실행의 배치 1회에 해당하는 SQL은 아래와 같다. 예약 실행과 같은 기준으로 재현하려면
+`'now'`를 해당 예약 시각의 UTC ISO 문자열로 바꾼다. 한 실행과 동일한 상한을 적용하려면
+삭제된 행이 500개 미만일 때 또는 10회에 도달했을 때 중단한다.
+
+```sql
+DELETE FROM user_events
+WHERE id IN (
+  SELECT id FROM user_events
+  WHERE event_type != 'page_visit' AND created_at < datetime('now', '-365 days')
+  ORDER BY created_at, id
+  LIMIT 500
+);
+UPDATE user_events SET event_data = '{}', session_id = NULL, user_agent = NULL
+WHERE id IN (
+  SELECT id FROM user_events
+  WHERE event_type = 'page_visit' AND created_at < datetime('now', '-365 days')
+    AND (event_data != '{}' OR session_id IS NOT NULL OR user_agent IS NOT NULL)
+  ORDER BY created_at, id
+  LIMIT 500
+);
+```
 
 ## 개인정보 개정 후속 출시에 필요한 결정
 

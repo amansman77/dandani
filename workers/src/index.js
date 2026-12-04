@@ -5,10 +5,14 @@ import { generateDailyInsight, formatInsightMessage } from './insight-service.js
 import { handleRequest } from './router.js';
 import { formatSealMessage, sealLedger } from './nuv-anchor-service.js';
 
-// 계정 전체 cron trigger 한도(5개)를 다른 프로젝트가 이미 다 쓰고 있어서
-// "0,30 9,22 * * *" 한 슬롯으로 4번 트리거되고, 시/분으로 실제 작업을 분기한다.
+// 기존 cron trigger 한 슬롯을 공유하고 UTC 시/분으로 작업을 분기한다.
 const REPORT_UTC_HOUR = 9;
 const REPORT_UTC_MINUTE = 0;
+const EVENT_CLEANUP_UTC_HOUR = 9;
+const EVENT_CLEANUP_UTC_MINUTE = 30;
+const EVENT_RETENTION_WINDOW = '-365 days';
+const EVENT_CLEANUP_BATCH_SIZE = 500;
+const EVENT_CLEANUP_MAX_BATCHES = 10;
 const INSIGHT_UTC_HOUR = 22;
 const INSIGHT_UTC_MINUTE = 30;
 const SEAL_UTC_HOUR = 15;
@@ -58,6 +62,44 @@ async function runDailyReport(env) {
     console.error('일일 보고서 Cron Job 실패:', error);
     await sendErrorToDiscord(env, '단단이 일일 보고서 전송 실패', error);
   }
+}
+
+async function deleteExpiredUsageEvents(db, scheduled) {
+  // page_visit dates also count reflection days (phrase-dates.js), so old visits keep only
+  // user and time; every other usage event older than a year is deleted.
+  const scrubVisits = db.prepare(`
+    UPDATE user_events SET event_data = '{}', session_id = NULL, user_agent = NULL
+    WHERE id IN (
+      SELECT id FROM user_events
+      WHERE event_type = 'page_visit' AND created_at < datetime(?, ?)
+        AND (event_data != '{}' OR session_id IS NOT NULL OR user_agent IS NOT NULL)
+      ORDER BY created_at, id
+      LIMIT ?
+    )
+  `).bind(scheduled.toISOString(), EVENT_RETENTION_WINDOW, EVENT_CLEANUP_BATCH_SIZE);
+  const deleteBatch = db.prepare(`
+    DELETE FROM user_events
+    WHERE id IN (
+      SELECT id FROM user_events
+      WHERE event_type != 'page_visit' AND created_at < datetime(?, ?)
+      ORDER BY created_at, id
+      LIMIT ?
+    )
+  `).bind(scheduled.toISOString(), EVENT_RETENTION_WINDOW, EVENT_CLEANUP_BATCH_SIZE);
+
+  let deleted = 0;
+  let scrubbed = 0;
+  for (let batch = 0; batch < EVENT_CLEANUP_MAX_BATCHES; batch += 1) {
+    const { meta } = await deleteBatch.run();
+    deleted += meta.changes;
+    if (meta.changes < EVENT_CLEANUP_BATCH_SIZE) break;
+  }
+  for (let batch = 0; batch < EVENT_CLEANUP_MAX_BATCHES; batch += 1) {
+    const { meta } = await scrubVisits.run();
+    scrubbed += meta.changes;
+    if (meta.changes < EVENT_CLEANUP_BATCH_SIZE) break;
+  }
+  console.log({ event: 'usage_event_retention_completed', scheduled_at: scheduled.toISOString(), deleted, scrubbed });
 }
 
 async function runLedgerSeal(env, scheduled) {
@@ -113,6 +155,10 @@ export default {
     }
     if (hour === REPORT_UTC_HOUR && minute === REPORT_UTC_MINUTE) {
       await runDailyReport(env);
+      return;
+    }
+    if (hour === EVENT_CLEANUP_UTC_HOUR && minute === EVENT_CLEANUP_UTC_MINUTE) {
+      await deleteExpiredUsageEvents(env.DB, scheduled);
       return;
     }
     console.log('해당 시각엔 예약된 작업 없음 (no-op):', scheduled.toISOString());

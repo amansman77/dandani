@@ -108,10 +108,6 @@ curl \
 프론트엔드 디렉토리에 `.env` 파일을 생성하고 다음 환경 변수를 설정하세요:
 
 ```env
-# PostHog Analytics 설정
-REACT_APP_POSTHOG_KEY=phc_
-REACT_APP_POSTHOG_HOST=https://
-
 # API 엔드포인트 URL
 REACT_APP_API_URL=https://
 ```
@@ -125,8 +121,6 @@ Cloudflare Pages 대시보드에서 환경 변수를 설정해야 합니다:
 2. **환경 변수 설정**
    - Settings → Environment variables → Add variable
    - Production 환경에 다음 변수 추가:
-     - `REACT_APP_POSTHOG_KEY`: `phc_`
-     - `REACT_APP_POSTHOG_HOST`: `https://`
      - `REACT_APP_API_URL`: `https://`
 
 3. **빌드 설정 확인**

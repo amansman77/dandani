@@ -47,6 +47,7 @@ export const newSchemas = [
   'schema_v260928_anchor_postcards.sql', 'schema_v260928_nuv_one_per_day.sql',
   'schema_v260928_postcard_per_phrase_day.sql',
   'schema_v260930_beat_three_days.sql', 'schema_v260930_triumph_background.sql',
+  'schema_v261204_user_events_retention_index.sql',
 ];
 
 function splitSqlStatements(sql) {
