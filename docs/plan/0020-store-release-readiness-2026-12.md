@@ -33,6 +33,20 @@ export JAVA_HOME=/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home 
 cd frontend && npm run build && npx cap sync android && (cd android && ./gradlew bundleRelease)
 ```
 
+### 업로드 키 (2026-12-04 교체 요청)
+
+새 업로드 키를 만들고 Play Console › 앱 서명에서 "업로드 키 재설정 요청"(사유: 업로드 키를 분실함)을 제출했다. Play 표시: **2026-12-06 22:44 KST부터 유효**. 그 전에 올리는 AAB는 거부된다.
+
+| 항목 | 위치 |
+|---|---|
+| 키 저장소 (PKCS12, alias `upload`) | `~/Library/Application Support/yetimates/keys/dandani-upload.jks` |
+| Play에 올린 인증서 | 같은 폴더 `dandani-upload-certificate.pem` (SHA-256 `BF:BC:A6:5B:…:5D:87`) |
+| 키 비밀번호 | macOS 키체인 `dandani-upload-key` (저장소·로그에 두지 않음) |
+| 백업 | iCloud Drive `yetimates-key-backups/dandani-upload-key-2026-12-04.tar.gz.enc` (AES-256, 복호 암호는 키체인 `dandani-upload-key-backup`) |
+
+서명 빌드 때는 `frontend/android/keystore.properties`(git 제외)를 만들어 위 키를 가리킨다. 복구:
+`security find-generic-password -a dandani -s dandani-upload-key-backup -w | openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -pass stdin -in <백업 파일> | tar -xzf -`
+
 과거 `create-keystore.sh`에 들어 있던 비밀번호는 Git 이력에 남아 있다. 그 비밀번호로 만든 키를 쓰고 있었다면 새 업로드 키로 바꾼다.
 
 ## 앱이 실제로 보내는 데이터
