@@ -9,6 +9,8 @@ import {
 } from './nuv-service.js';
 import { createPracticeRecord, getPracticeRecords } from './practice-records-compat.js';
 
+import { deleteUserData } from './user-data-deletion.js';
+
 // Legacy services stay unregistered; see docs/adr/0005-legacy-backend-inventory.md.
 async function handleGet(url, request, env) {
   if (ADMIN_PATHS.has(url.pathname)) return handleAdminGet(url, env);
@@ -75,6 +77,9 @@ export async function handleRequest(request, env) {
     if (ADMIN_PATHS.has(url.pathname)) await requireAdmin(request, env);
     if (request.method === 'GET') return await handleGet(url, request, env);
     if (request.method === 'POST') return await handlePost(url, request, env);
+    if (request.method === 'DELETE' && url.pathname === '/api/me') {
+      return jsonResponse(await deleteUserData(env, request));
+    }
     return jsonResponse({ error: 'Method Not Allowed' }, 405);
   } catch (error) {
     if (error instanceof HttpError) return jsonResponse({ error: error.message }, error.status);

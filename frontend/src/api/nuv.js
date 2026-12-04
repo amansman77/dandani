@@ -1,3 +1,4 @@
+import { sendUserWrite } from './user-writes';
 import { getUserId } from '../utils/userId';
 import { getClientTimeHeaders } from '../utils/clientTime';
 import { API_URL } from './config';
@@ -22,7 +23,7 @@ export async function fetchNuvLedger() {
 export async function createPostcard(phraseId, kind = 'regular') {
   let response;
   try {
-    response = await fetch(`${API_URL}/api/nuv/postcards`, {
+    response = await sendUserWrite(`${API_URL}/api/nuv/postcards`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'X-User-ID': getUserId(), ...getClientTimeHeaders() },
       body: JSON.stringify({ phrase_id: phraseId, kind }),
@@ -58,7 +59,7 @@ export async function fetchSavedPostcards() {
 
 // 엽서 배경 저장. 바꿀 수 있는 건 배경뿐이다(workers/src/nuv-service.js savePostcard).
 export async function savePostcardBackground(postcardId, preset) {
-  const response = await fetch(`${API_URL}/api/nuv/postcards/${postcardId}/save`, {
+  const response = await sendUserWrite(`${API_URL}/api/nuv/postcards/${postcardId}/save`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'X-User-ID': getUserId() },
     body: JSON.stringify({ preset }),

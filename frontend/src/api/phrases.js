@@ -1,3 +1,4 @@
+import { sendUserWrite } from './user-writes';
 import { getUserId } from '../utils/userId';
 import { getClientTimeHeaders } from '../utils/clientTime';
 import { API_URL } from './config';
@@ -6,7 +7,8 @@ import { API_URL } from './config';
 async function phraseRequest(path, body) {
   let response;
   try {
-    response = await fetch(`${API_URL}/api/phrases${path}`, {
+    const send = body === undefined ? fetch : sendUserWrite;
+    response = await send(`${API_URL}/api/phrases${path}`, {
       method: body === undefined ? 'GET' : 'POST',
       headers: { 'Content-Type': 'application/json', 'X-User-ID': getUserId(), ...getClientTimeHeaders() },
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),

@@ -1,5 +1,6 @@
 import React from 'react';
 import { Alert, Box, Tooltip } from '@mui/material';
+import PrivacyMenu from './PrivacyMenu';
 import { COLOR, FONT } from '../theme/tokens';
 
 // 글자 크기가 작아서 글자 크기 그대로면 누를 자리가 20×14px밖에 안 됐다(측정값).
@@ -60,6 +61,7 @@ const AppHeaderSection = ({
             두 버튼의 영역이 서로 겹쳤다. 겹치면 어느 쪽이 눌렸는지 모호해진다.
             같은 색 글자 둘이 붙어 보이던 것도 이 간격에서 나아진다. */}
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 3 }}>
+          {!isEditing && <PrivacyMenu buttonSx={linkButtonSx} />}
           {nuvBalance !== null && (
             // 누르면 누브 장부가 열린다. 색은 안내와 같은 옅은 톤으로 둔다 —
             // 오른쪽의 "문장 바꾸기"처럼 해야 할 일이 아니라, 궁금할 때 열어 보는 기록이라서.

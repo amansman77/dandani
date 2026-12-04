@@ -1,0 +1,631 @@
+diff --git a/automation/e2e/smoke.mjs b/automation/e2e/smoke.mjs
+index a5cefc2..f5135b2 100644
+--- a/automation/e2e/smoke.mjs
++++ b/automation/e2e/smoke.mjs
+@@ -51,7 +51,4 @@ async function runSmokeTest() {
+   await page.route('**/api/**', (route) => respondToApi(route, state));
+-  const webAnalytics = shouldStartServer ? [
+-    page.waitForRequest(request => new URL(request.url()).hostname === 'www.googletagmanager.com'),
+-    page.waitForRequest(request => new URL(request.url()).origin === TEST_POSTHOG_ORIGIN),
+-  ] : [];
+-  await Promise.all([page.goto(baseUrl, { waitUntil: 'domcontentloaded' }), ...webAnalytics]);
++  const externalAnalytics = observeExternalAnalytics(page);
++  await page.goto(baseUrl, { waitUntil: 'domcontentloaded' });
+ 
+@@ -73,2 +70,3 @@ async function runSmokeTest() {
+   }
++  assertNoExternalAnalytics(externalAnalytics, 'web');
+   if (shouldStartServer) {
+@@ -130,9 +128,3 @@ async function assertNativeAnalytics(browser, platform) {
+     const page = await context.newPage();
+-    const externalAnalytics = [];
+-    page.on('request', request => {
+-      const { hostname, origin } = new URL(request.url());
+-      if (/(^|\.)(googletagmanager\.com|posthog\.com)$/.test(hostname) || origin === TEST_POSTHOG_ORIGIN) {
+-        externalAnalytics.push(hostname);
+-      }
+-    });
++    const externalAnalytics = observeExternalAnalytics(page);
+     await page.route(`${TEST_API_ORIGIN}/api/**`, route => respondToApi(route, { phrase: null }));
+@@ -142,4 +134,3 @@ async function assertNativeAnalytics(browser, platform) {
+     await visit;
+-    if (await page.evaluate(() => Boolean(window.posthog))) throw new Error(`PostHog initialized on ${platform}`);
+-    if (externalAnalytics.length) throw new Error(`External analytics requested on ${platform}: ${externalAnalytics.join(', ')}`);
++    assertNoExternalAnalytics(externalAnalytics, platform);
+   } finally {
+@@ -149,2 +140,17 @@ async function assertNativeAnalytics(browser, platform) {
+ 
++function observeExternalAnalytics(page) {
++  const hosts = [];
++  page.on('request', request => {
++    const { hostname, origin } = new URL(request.url());
++    if (/(^|\.)(googletagmanager\.com|google-analytics\.com|posthog\.com)$/.test(hostname) || origin === TEST_POSTHOG_ORIGIN) {
++      hosts.push(hostname);
++    }
++  });
++  return hosts;
++}
++
++function assertNoExternalAnalytics(hosts, platform) {
++  if (hosts.length) throw new Error(`External analytics requested on ${platform}: ${hosts.join(', ')}`);
++}
++
+ async function submitPhrase(page, text) {
+diff --git a/frontend/src/analytics/analytics-transport.js b/frontend/src/analytics/analytics-transport.js
+index 3f3d9ea..305b53c 100644
+--- a/frontend/src/analytics/analytics-transport.js
++++ b/frontend/src/analytics/analytics-transport.js
+@@ -4,7 +4,2 @@ import { getClientTimeHeaders } from '../utils/clientTime';
+ import { API_URL } from '../api/config';
+-import { shouldLoadThirdPartyAnalytics } from './third-party-analytics';
+-
+-const POSTHOG_WAIT_MS = 3000;
+-const POSTHOG_POLL_MS = 100;
+-
+ const BACKEND_ALLOWED_EVENT_TYPES = new Set([
+@@ -36,9 +31,2 @@ const BACKEND_ALLOWED_EVENT_TYPES = new Set([
+ 
+-// D1로 보낸 이벤트 가운데 PostHog에도 따로 남기는 것. 챌린지 시절 이벤트의 별칭과
+-// 매핑이 여기 있었는데, 그 이벤트를 보내는 곳이 없어 2026-10-23에 걷어냈다.
+-// 위 허용 목록은 D1 CHECK 제약과 함께 움직여야 해서 그대로 둔다.
+-const POSTHOG_EVENT_MAP = {
+-  page_visit: '$pageview',
+-};
+-
+ function getSessionId() {
+@@ -52,34 +40,2 @@ function getSessionId() {
+ 
+-function capturePostHog(eventName, properties) {
+-  if (!window.posthog) return false;
+-  // Analytics and the phrase API share the same ID, including the first visit.
+-  window.posthog.identify(getUserId());
+-  window.posthog.capture(eventName, {
+-    service_id: 'dandani',
+-    environment: process.env.REACT_APP_ENVIRONMENT || (process.env.NODE_ENV === 'production' ? 'prod' : 'dev'),
+-    ...properties,
+-    timestamp: new Date().toISOString(),
+-  });
+-  return true;
+-}
+-
+-function tryCapture(eventName, properties) {
+-  try {
+-    return capturePostHog(eventName, properties);
+-  } catch (error) {
+-    // Third-party analytics is an optional boundary; never log payloads or IDs.
+-    console.debug({ event: 'posthog_capture_failed', error_type: error.name });
+-    return true;
+-  }
+-}
+-
+-export function logPostHogEvent(eventName, properties = {}) {
+-  if (!shouldLoadThirdPartyAnalytics() || tryCapture(eventName, properties)) return;
+-  let elapsed = 0;
+-  const timer = setInterval(() => {
+-    elapsed += POSTHOG_POLL_MS;
+-    if (tryCapture(eventName, properties) || elapsed >= POSTHOG_WAIT_MS) clearInterval(timer);
+-  }, POSTHOG_POLL_MS);
+-}
+-
+ export async function logEvent(eventType, eventData = {}) {
+@@ -87,4 +43,2 @@ export async function logEvent(eventType, eventData = {}) {
+     const userId = getUserId();
+-    const mappedEvent = POSTHOG_EVENT_MAP[eventType];
+-    if (mappedEvent) logPostHogEvent(mappedEvent, { ...eventData, event_type: eventType });
+     if (!BACKEND_ALLOWED_EVENT_TYPES.has(eventType)) return;
+diff --git a/DEPLOYMENT.md b/DEPLOYMENT.md
+index d8643cc..a23f63d 100644
+--- a/DEPLOYMENT.md
++++ b/DEPLOYMENT.md
+@@ -108,10 +108,6 @@ curl \
+ 프론트엔드 디렉토리에 `.env` 파일을 생성하고 다음 환경 변수를 설정하세요:
+ 
+ ```env
+-# PostHog Analytics 설정
+-REACT_APP_POSTHOG_KEY=phc_
+-REACT_APP_POSTHOG_HOST=https://
+-
+ # API 엔드포인트 URL
+ REACT_APP_API_URL=https://
+ ```
+@@ -125,8 +121,6 @@ Cloudflare Pages 대시보드에서 환경 변수를 설정해야 합니다:
+ 2. **환경 변수 설정**
+    - Settings → Environment variables → Add variable
+    - Production 환경에 다음 변수 추가:
+-     - `REACT_APP_POSTHOG_KEY`: `phc_`
+-     - `REACT_APP_POSTHOG_HOST`: `https://`
+      - `REACT_APP_API_URL`: `https://`
+ 
+ 3. **빌드 설정 확인**
+diff --git a/frontend/.env.example b/frontend/.env.example
+index 8d6e316..c9e4d27 100644
+--- a/frontend/.env.example
++++ b/frontend/.env.example
+@@ -1,10 +1,6 @@
+ # API Configuration
+ REACT_APP_API_URL=https://dandani-api.amansman77.workers.dev
+ 
+-# PostHog Configuration
+-REACT_APP_POSTHOG_KEY=your_posthog_api_key_here
+-REACT_APP_POSTHOG_HOST=https://us.i.posthog.com
+-
+ # KakaoTalk Share (선택)
+ # developers.kakao.com에서 앱을 만들고 "JavaScript 키"를 여기에 넣는다.
+ # 플랫폼 > Web 에 dandani.yetimates.com 도메인 등록도 같이 해야 동작한다.
+diff --git a/frontend/package.json b/frontend/package.json
+index f9d0a2d..6c9638b 100644
+--- a/frontend/package.json
++++ b/frontend/package.json
+@@ -15,7 +15,6 @@
+     "@mui/icons-material": "^5.17.1",
+     "@mui/material": "^5.15.10",
+     "crypto-js": "^4.2.0",
+-    "posthog-js": "^1.150.0",
+     "react": "^18.2.0",
+     "react-dom": "^18.2.0",
+     "react-scripts": "5.0.1",
+diff --git a/frontend/src/analytics/analytics.js b/frontend/src/analytics/analytics.js
+index b7a62a0..6aa38ba 100644
+--- a/frontend/src/analytics/analytics.js
++++ b/frontend/src/analytics/analytics.js
+@@ -1,7 +1,5 @@
+-import { writeFirstUTMOnce } from './posthog-first-utm';
+ import { getCurrentUTM } from './attribution';
+-import { logEvent, logPostHogEvent } from './analytics-transport';
+-import { shouldLoadThirdPartyAnalytics } from './third-party-analytics';
++import { logEvent } from './analytics-transport';
+ export { logEvent } from './analytics-transport';
+ 
+ // 챌린지·실천·AI 상담·timefold 이벤트를 남기던 함수들이 여기 있었다. 그 화면이
+@@ -9,9 +7,7 @@ export { logEvent } from './analytics-transport';
+ // D1 CHECK 제약과 지난 데이터 때문에 허용 목록(analytics-transport.js,
+ // workers/src/core.js)에 그대로 남아 있다.
+ 
+-// 페이지 방문 이벤트 — utm_source/medium/campaign을 같이 남겨서, D1만 보고도
+-// 캠페인별 방문→작성→지속 퍼널을 집계할 수 있게 한다 (전엔 UTM이 PostHog
+-// Person 속성에만 있어서 D1 쪽 실제 사용 이벤트와 못 엮였다).
++// D1에서 캠페인별 방문→작성→지속 퍼널을 집계한다.
+ export const logPageVisit = (page) => {
+   logEvent('page_visit', { page, ...getCurrentUTM() });
+ };
+@@ -55,8 +51,6 @@ export const logPhraseDayLogged = (phraseId, loggedDays) => {
+ // 온보딩 완료 이벤트
+ export const logOnboardingComplete = () => {
+   logEvent('onboarding_complete', {});
+-  // 신규 퍼널 이벤트명 병행 추적 (PostHog 전용)
+-  logPostHogEvent('onboarding_completed', {});
+ };
+ 
+ // 사용자 활동 추적을 위한 자동 이벤트 로깅
+@@ -70,33 +64,5 @@ export const initAnalytics = () => {
+   }
+   analyticsInitialized = true;
+ 
+-  // 우리 D1에 남기는 방문 기록은 PostHog와 상관없이 곧바로 남긴다.
+-  // 예전엔 이 호출이 PostHog의 loaded 콜백 안에서만 일어나서, 광고 차단기나
+-  // 추적 방지로 PostHog 스크립트가 막힌 사용자는 page_visit이 단 한 번도
+-  // 안 남았다. 그 사용자는 "N번째 아침"이 영원히 1에 머물렀고, 캠페인 리포트
+-  // 에서도 방문 자체가 통째로 빠졌다(실제 사용자 제보로 발견).
+   logPageVisit('app_load');
+-  if (!shouldLoadThirdPartyAnalytics()) return;
+-
+-  // first_utm_*는 PostHog Person 속성이라 PostHog가 떠야만 쓸 수 있다.
+-  // 이건 못 써도 서비스에 영향이 없으므로 기다리다 포기해도 된다.
+-  const waitForPostHog = () => {
+-    if (typeof window !== 'undefined' && window.posthog) {
+-      writeFirstUTMOnce();
+-      return;
+-    }
+-    const maxWaitTime = 3000;
+-    const startTime = Date.now();
+-    const checkInterval = setInterval(() => {
+-      if (typeof window !== 'undefined' && window.posthog) {
+-        clearInterval(checkInterval);
+-        writeFirstUTMOnce();
+-      } else if (Date.now() - startTime > maxWaitTime) {
+-        clearInterval(checkInterval);
+-        console.warn('[Analytics] PostHog init timeout — first_utm 저장은 건너뜀');
+-      }
+-    }, 100);
+-  };
+-
+-  waitForPostHog();
+ };
+diff --git a/frontend/src/analytics/analytics.test.js b/frontend/src/analytics/analytics.test.js
+index 10267fd..13cf33b 100644
+--- a/frontend/src/analytics/analytics.test.js
++++ b/frontend/src/analytics/analytics.test.js
+@@ -4,10 +4,8 @@ let analytics;
+ 
+ beforeEach(() => {
+   jest.resetModules();
+-  jest.useFakeTimers();
+   localStorage.clear();
+   sessionStorage.clear();
+-  delete window.posthog;
+   global.fetch = jest.fn().mockResolvedValue({ ok: true });
+   jest.spyOn(Date, 'now').mockReturnValue(1789038000000);
+   jest.spyOn(Math, 'random').mockReturnValue(0.25);
+@@ -15,13 +13,11 @@ beforeEach(() => {
+ });
+ 
+ afterEach(() => {
+-  jest.clearAllTimers();
+-  jest.useRealTimers();
+   jest.restoreAllMocks();
+   delete global.fetch;
+ });
+ 
+-test('first visit and later phrase events use the same stored user without PostHog', async () => {
++test('first visit and later phrase events use the same stored user', async () => {
+   analytics.initAnalytics();
+   const [, visit] = fetch.mock.calls[0];
+   expect(visit.headers['X-User-ID']).not.toBe('anonymous');
+@@ -45,27 +41,6 @@ test('an unavailable analytics endpoint does not reject the user action', async
+   expect(localStorage.getItem('dandani_user_id')).toBeTruthy();
+ });
+ 
+-test('PostHog capture failure does not prevent the backend visit', () => {
+-  window.posthog = { identify: jest.fn(), capture: () => { throw new TypeError('blocked'); } };
+-  analytics.initAnalytics();
+-  expect(fetch).toHaveBeenCalledTimes(1);
+-});
+-
+-test('native visits still reach the backend and never call PostHog', () => {
+-  const { Capacitor } = require('@capacitor/core');
+-  jest.spyOn(Capacitor, 'isNativePlatform').mockReturnValue(true);
+-  window.posthog = { identify: jest.fn(), capture: jest.fn(), people: { set_once: jest.fn() } };
+-  analytics.initAnalytics();
+-  analytics.logOnboardingComplete();
+-  jest.runOnlyPendingTimers();
+-
+-  expect(fetch).toHaveBeenCalledTimes(2);
+-  expect(window.posthog.identify).not.toHaveBeenCalled();
+-  expect(window.posthog.capture).not.toHaveBeenCalled();
+-  expect(window.posthog.people.set_once).not.toHaveBeenCalled();
+-});
+-
+-
+ test('a fresh visit and phrase creation send the same generated identity', async () => {
+   fetch.mockResolvedValue({ ok: true, json: async () => ({ id: 'created-phrase' }) });
+   const { savePhrase } = require('../api/phrases');
+diff --git a/frontend/src/analytics/attribution.js b/frontend/src/analytics/attribution.js
+index e07277a..65ba60d 100644
+--- a/frontend/src/analytics/attribution.js
++++ b/frontend/src/analytics/attribution.js
+@@ -1,11 +1,4 @@
+-// 캠페인 유입경로(UTM) 판별 유틸리티 — URL의 UTM 파라미터를 우선 쓰고,
+-// 없으면 네이티브 앱(Capacitor)에서 왔다는 걸 구분하기 위해 ios_app/android_app로
+-// 대체한다. posthog-first-utm.js가 PostHog Person 속성에 쓰는 것과 같은 판별
+-// 로직이라, D1 user_events에 남는 캠페인 값과 PostHog 쪽이 서로 어긋나지 않는다.
+-//
+-// PostHog 쪽(first_utm_*)은 "브라우저당 최초 1회"만 저장하지만, 여기는 매
+-// page_visit마다 그대로 흘려보낸다 — 퍼널 집계 때 사용자별 첫 page_visit 행을
+-// 기준으로 캠페인을 붙이면 되고, 원본 이벤트 로그는 있는 그대로 남기는 게 낫다.
++// URL의 UTM을 우선 쓰고, 없으면 네이티브 플랫폼 정보로 유입경로를 구분한다.
+ import { getUTMFromURL, hasAnyUTM } from './utm';
+ import { getAppUtmFromCapacitor } from '../utils/execution-platform';
+ 
+diff --git a/frontend/src/analytics/posthog-first-utm.js b/frontend/src/analytics/posthog-first-utm.js
+deleted file mode 100644
+index b1e7c4a..0000000
+--- a/frontend/src/analytics/posthog-first-utm.js
++++ /dev/null
+@@ -1,92 +0,0 @@
+-// PostHog Person 속성으로 first_utm_* 저장 유틸리티
+-// 최초 1회만 저장하기 위해 set_once를 사용하며, 로컬스토리지로 중복 호출을 방지합니다.
+-// URL에 UTM이 없어도 Capacitor(iOS/Android) 앱이면 utm_source=ios_app|android_app 로 저장합니다.
+-
+-import { getUTMFromURL, hasAnyUTM } from './utm';
+-import { getAppUtmFromCapacitor } from '../utils/execution-platform';
+-
+-const STORAGE_KEY = 'dandani:first_utm_written';
+-
+-/**
+- * PostHog Person 속성으로 first_utm_* 값을 저장합니다.
+- * - set_once를 사용하여 이미 값이 있으면 덮어쓰지 않습니다.
+- * - URL에 UTM이 있으면 URL 기준, 없으면 Capacitor 앱일 때 ios_app/android_app 으로 저장합니다.
+- */
+-export function writeFirstUTMOnce() {
+-  try {
+-    if (typeof window === 'undefined') {
+-      return;
+-    }
+-
+-    // 1) URL에서 UTM 파싱, 없으면 Capacitor 앱일 때 앱 UTM 사용 (ios_app / android_app)
+-    let utm = getUTMFromURL(window.location.href);
+-    if (!hasAnyUTM(utm)) {
+-      const appUtm = getAppUtmFromCapacitor();
+-      if (appUtm && hasAnyUTM(appUtm)) {
+-        utm = appUtm;
+-      } else {
+-        return;
+-      }
+-    }
+-
+-    // 2) 중복 실행 가드 (로컬스토리지 확인)
+-    if (localStorage.getItem(STORAGE_KEY) === '1') {
+-      // 이미 저장했으면 중복 호출 방지
+-      return;
+-    }
+-
+-    // 3) PostHog가 초기화되었는지 확인
+-    if (!window.posthog) {
+-      // PostHog가 아직 초기화되지 않았으면 잠시 후 재시도 (최대 3초)
+-      const maxWaitTime = 3000;
+-      const checkInterval = 100;
+-      let elapsed = 0;
+-
+-      const tryWrite = () => {
+-        if (window.posthog) {
+-          // PostHog가 준비되었으면 저장 시도
+-          writeFirstUTMOnce();
+-          return true;
+-        }
+-        return false;
+-      };
+-
+-      // 즉시 시도
+-      if (tryWrite()) {
+-        return;
+-      }
+-
+-      // PostHog 초기화 대기
+-      const intervalId = setInterval(() => {
+-        elapsed += checkInterval;
+-        if (tryWrite() || elapsed >= maxWaitTime) {
+-          clearInterval(intervalId);
+-          if (elapsed >= maxWaitTime) {
+-            console.warn('[PostHog First UTM] PostHog initialization timeout, skipping first_utm_* save');
+-          }
+-        }
+-      }, checkInterval);
+-      return;
+-    }
+-
+-    // 4) set_once로 Person 속성 저장
+-    // set_once는 이미 값이 있으면 덮어쓰지 않으므로 안전하게 호출 가능
+-    window.posthog.people.set_once({
+-      first_utm_source: utm.utm_source,
+-      first_utm_medium: utm.utm_medium,
+-      first_utm_campaign: utm.utm_campaign,
+-    });
+-
+-    // 5) 가드 기록 (중복 호출 방지)
+-    localStorage.setItem(STORAGE_KEY, '1');
+-
+-    console.log('[PostHog First UTM] Saved first_utm_* properties:', {
+-      first_utm_source: utm.utm_source,
+-      first_utm_medium: utm.utm_medium,
+-      first_utm_campaign: utm.utm_campaign,
+-    });
+-  } catch (error) {
+-    // 실패해도 사용자 경험에 영향 없게 (silent fail)
+-    console.debug('[PostHog First UTM] Failed to save first_utm_* properties:', error);
+-  }
+-}
+diff --git a/frontend/src/analytics/third-party-analytics.js b/frontend/src/analytics/third-party-analytics.js
+deleted file mode 100644
+index e4dfc73..0000000
+--- a/frontend/src/analytics/third-party-analytics.js
++++ /dev/null
+@@ -1,25 +0,0 @@
+-import { Capacitor } from '@capacitor/core';
+-
+-const GA_MEASUREMENT_ID = 'G-DE4BQNRB4G';
+-const GOOGLE_TAG_ID = 'dandani-google-tag';
+-
+-export function shouldLoadThirdPartyAnalytics() {
+-  return typeof window !== 'undefined' && !Capacitor.isNativePlatform();
+-}
+-
+-export function loadGoogleAnalytics() {
+-  if (!shouldLoadThirdPartyAnalytics() || document.getElementById(GOOGLE_TAG_ID)) return;
+-
+-  window.dataLayer = window.dataLayer || [];
+-  window.gtag = function gtag() {
+-    window.dataLayer.push(arguments);
+-  };
+-  window.gtag('js', new Date());
+-  window.gtag('config', GA_MEASUREMENT_ID);
+-
+-  const script = document.createElement('script');
+-  script.id = GOOGLE_TAG_ID;
+-  script.async = true;
+-  script.src = `https://www.googletagmanager.com/gtag/js?id=${GA_MEASUREMENT_ID}`;
+-  document.head.appendChild(script);
+-}
+diff --git a/frontend/src/analytics/third-party-analytics.test.js b/frontend/src/analytics/third-party-analytics.test.js
+deleted file mode 100644
+index 54b7188..0000000
+--- a/frontend/src/analytics/third-party-analytics.test.js
++++ /dev/null
+@@ -1,34 +0,0 @@
+-import { loadGoogleAnalytics, shouldLoadThirdPartyAnalytics } from './third-party-analytics';
+-
+-const googleTag = () => document.querySelector('script[src^="https://www.googletagmanager.com/"]');
+-
+-afterEach(() => {
+-  googleTag()?.remove();
+-  delete window.dataLayer;
+-  delete window.gtag;
+-  delete window.androidBridge;
+-  delete window.webkit;
+-});
+-
+-test.each(['ios', 'android'])('external analytics stays disabled on native %s', platform => {
+-  if (platform === 'android') window.androidBridge = {};
+-  else window.webkit = { messageHandlers: { bridge: {} } };
+-  expect(shouldLoadThirdPartyAnalytics()).toBe(false);
+-  loadGoogleAnalytics();
+-  expect(googleTag()).toBeNull();
+-  expect(window.dataLayer).toBeUndefined();
+-});
+-
+-test('web loads the Google tag and queues its existing configuration once', () => {
+-  expect(shouldLoadThirdPartyAnalytics()).toBe(true);
+-  loadGoogleAnalytics();
+-  loadGoogleAnalytics();
+-
+-  const tag = googleTag();
+-  expect(tag.async).toBe(true);
+-  const measurementId = new URL(tag.src).searchParams.get('id');
+-  expect(measurementId).toMatch(/^G-/);
+-  expect(window.dataLayer.map(entry => Array.from(entry))).toEqual([
+-    ['js', expect.any(Date)], ['config', measurementId],
+-  ]);
+-});
+diff --git a/frontend/src/index.js b/frontend/src/index.js
+index 94df153..f71e703 100644
+--- a/frontend/src/index.js
++++ b/frontend/src/index.js
+@@ -2,10 +2,8 @@ import React from 'react';
+ import ReactDOM from 'react-dom/client';
+ import { ThemeProvider, createTheme } from '@mui/material/styles';
+ import CssBaseline from '@mui/material/CssBaseline';
+-import { PostHogProvider } from 'posthog-js/react';
+ import App from './App';
+ import { initAnalytics } from './analytics/analytics';
+-import { loadGoogleAnalytics, shouldLoadThirdPartyAnalytics } from './analytics/third-party-analytics';
+ import { COLOR, FONT } from './theme/tokens';
+ 
+ // 팔레트엔 원래 Story Feed 시절 색(파랑 #3f7198 / 빨강 #df4846 / 초록 …)이
+@@ -40,35 +38,6 @@ const theme = createTheme({
+   },
+ });
+ 
+-// PostHog 설정
+-const posthogApiKey = process.env.REACT_APP_POSTHOG_KEY;
+-const posthogHost = process.env.REACT_APP_POSTHOG_HOST || 'https://us.i.posthog.com';
+-
+-const useThirdPartyAnalytics = shouldLoadThirdPartyAnalytics();
+-if (useThirdPartyAnalytics && !posthogApiKey) {
+-  console.warn('[PostHog] REACT_APP_POSTHOG_KEY is not set. PostHog analytics will not work.');
+-}
+-
+-const posthogOptions = {
+-  api_host: posthogHost,
+-  person_profiles: 'identified_only', // 익명 사용자도 추적
+-  capture_pageview: false, // 수동으로 페이지뷰를 캡처하므로 자동 캡처 비활성화
+-  capture_pageleave: true, // 페이지 이탈 캡처
+-  autocapture: true, // 자동 이벤트 캡처 활성화
+-  loaded: (posthog) => {
+-    // PostHog 인스턴스를 window에 명시적으로 설정
+-    if (typeof window !== 'undefined') {
+-      window.posthog = posthog;
+-    }
+-    // PostHog가 떴을 때도 한 번 부른다(내부 가드로 중복 실행은 막힌다).
+-    // 다만 이제 initAnalytics는 아래에서 이미 호출됐을 것이다 — PostHog가
+-    // 안 뜨는 환경에서도 방문 기록이 남아야 하기 때문.
+-    initAnalytics();
+-  },
+-};
+-
+-loadGoogleAnalytics();
+-// PostHog가 뜨든 안 뜨든(광고 차단·추적 방지) 우리 방문 기록은 남아야 한다.
+ initAnalytics();
+ 
+ const app = (
+@@ -80,10 +49,6 @@ const app = (
+ const root = ReactDOM.createRoot(document.getElementById('root'));
+ root.render(
+   <React.StrictMode>
+-    {useThirdPartyAnalytics ? (
+-      <PostHogProvider apiKey={posthogApiKey} options={posthogOptions}>
+-        {app}
+-      </PostHogProvider>
+-    ) : app}
++    {app}
+   </React.StrictMode>
+ );
+diff --git a/package-lock.json b/package-lock.json
+index 9b3f651..ea8f6af 100644
+--- a/package-lock.json
++++ b/package-lock.json
+@@ -33,7 +33,6 @@
+         "@mui/icons-material": "^5.17.1",
+         "@mui/material": "^5.15.10",
+         "crypto-js": "^4.2.0",
+-        "posthog-js": "^1.150.0",
+         "react": "^18.2.0",
+         "react-dom": "^18.2.0",
+         "react-scripts": "5.0.1",
+@@ -5398,21 +5397,6 @@
+       "dev": true,
+       "license": "MIT"
+     },
+-    "node_modules/@posthog/core": {
+-      "version": "1.9.1",
+-      "resolved": "https://registry.npmjs.org/@posthog/core/-/core-1.9.1.tgz",
+-      "integrity": "sha512-kRb1ch2dhQjsAapZmu6V66551IF2LnCbc1rnrQqnR7ArooVyJN9KOPXre16AJ3ObJz2eTfuP7x25BMyS2Y5Exw==",
+-      "license": "MIT",
+-      "dependencies": {
+-        "cross-spawn": "^7.0.6"
+-      }
+-    },
+-    "node_modules/@posthog/types": {
+-      "version": "1.316.0",
+-      "resolved": "https://registry.npmjs.org/@posthog/types/-/types-1.316.0.tgz",
+-      "integrity": "sha512-2CS2wecsv9Eafa8euXePr6ba1/eV9k7BLAREKd2SqCsTd6bYRFILvVDlkrvPCSpdZ6qOq/b6IA//HMC1Z0fN8w==",
+-      "license": "MIT"
+-    },
+     "node_modules/@prettier/plugin-xml": {
+       "version": "2.2.0",
+       "resolved": "https://registry.npmjs.org/@prettier/plugin-xml/-/plugin-xml-2.2.0.tgz",
+@@ -11190,12 +11174,6 @@
+         "pend": "~1.2.0"
+       }
+     },
+-    "node_modules/fflate": {
+-      "version": "0.4.8",
+-      "resolved": "https://registry.npmjs.org/fflate/-/fflate-0.4.8.tgz",
+-      "integrity": "sha512-FJqqoDBR00Mdj9ppamLa/Y7vxm+PRmNWA67N846RvsoYVMKB4q3y/de5PA7gUmRMYK/8CMz2GDZQmCRN1wBcWA==",
+-      "license": "MIT"
+-    },
+     "node_modules/file-entry-cache": {
+       "version": "6.0.1",
+       "resolved": "https://registry.npmjs.org/file-entry-cache/-/file-entry-cache-6.0.1.tgz",
+@@ -17332,30 +17310,6 @@
+       "resolved": "https://registry.npmjs.org/postcss-value-parser/-/postcss-value-parser-4.2.0.tgz",
+       "integrity": "sha512-1NNCs6uurfkVbeXG4S8JFT9t19m45ICnif8zWLd5oPSZ50QnwMfK+H3jv408d4jw/7Bttv5axS5IiHoLaVNHeQ=="
+     },
+-    "node_modules/posthog-js": {
+-      "version": "1.316.0",
+-      "resolved": "https://registry.npmjs.org/posthog-js/-/posthog-js-1.316.0.tgz",
+-      "integrity": "sha512-Y8JKqv61HQKHB4savYnbp1+zUhfkSLSE4famJONaPuBq9lX+F8j9uNENvIWioe2roJa7FU3g5Ji/CjwwRh+/kA==",
+-      "license": "SEE LICENSE IN LICENSE",
+-      "dependencies": {
+-        "@posthog/core": "1.9.1",
+-        "@posthog/types": "1.316.0",
+-        "core-js": "^3.38.1",
+-        "fflate": "^0.4.8",
+-        "preact": "^10.19.3",
+-        "web-vitals": "^4.2.4"
+-      }
+-    },
+-    "node_modules/preact": {
+-      "version": "10.28.2",
+-      "resolved": "https://registry.npmjs.org/preact/-/preact-10.28.2.tgz",
+-      "integrity": "sha512-lbteaWGzGHdlIuiJ0l2Jq454m6kcpI1zNje6d8MlGAFlYvP2GO4ibnat7P74Esfz4sPTdM6UxtTwh/d3pwM9JA==",
+-      "license": "MIT",
+-      "funding": {
+-        "type": "opencollective",
+-        "url": "https://opencollective.com/preact"
+-      }
+-    },
+     "node_modules/prebuild-install": {
+       "version": "7.1.3",
+       "resolved": "https://registry.npmjs.org/prebuild-install/-/prebuild-install-7.1.3.tgz",
+@@ -21693,12 +21647,6 @@
+         "minimalistic-assert": "^1.0.0"
+       }
+     },
+-    "node_modules/web-vitals": {
+-      "version": "4.2.4",
+-      "resolved": "https://registry.npmjs.org/web-vitals/-/web-vitals-4.2.4.tgz",
+-      "integrity": "sha512-r4DIlprAGwJ7YM11VZp4R884m0Vmgr6EAKe3P+kO0PPj3Unqyvv59rczf6UiGcb9Z8QxZVcqKNwv/g0WNdWwsw==",
+-      "license": "Apache-2.0"
+-    },
+     "node_modules/webidl-conversions": {
+       "version": "6.1.0",
+       "resolved": "https://registry.npmjs.org/webidl-conversions/-/webidl-conversions-6.1.0.tgz",

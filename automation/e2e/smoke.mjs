@@ -1,5 +1,6 @@
 import { chromium, devices } from 'playwright';
 import { spawn } from 'node:child_process';
+import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -12,14 +13,15 @@ const shouldStartServer = !process.env.BASE_URL;
 // /api/analytics/event가 운영 Worker로 나갔다 — CI가 돌 때마다 운영 D1에 방문이 남았다.
 const TEST_API_ORIGIN = 'http://dandani-api.e2e.invalid';
 const TEST_POSTHOG_ORIGIN = 'https://posthog.e2e.invalid';
+const require = createRequire(import.meta.url);
 let server;
 
 try {
   if (shouldStartServer) {
-    server = spawn('npm', ['run', 'start:frontend'], {
-      cwd: repositoryRoot,
+    server = spawn(process.execPath, [require.resolve('react-scripts/scripts/start.js')], {
+      cwd: path.join(repositoryRoot, 'frontend'),
       env: {
-        ...process.env, BROWSER: 'none', PORT: '4173',
+        ...process.env, BROWSER: 'none', HOST: '127.0.0.1', PORT: '4173',
         REACT_APP_API_URL: TEST_API_ORIGIN, REACT_APP_POSTHOG_KEY: 'phc_e2e_placeholder',
         REACT_APP_POSTHOG_HOST: TEST_POSTHOG_ORIGIN,
       },
@@ -53,15 +55,15 @@ async function runSmokeTest() {
   ] : [];
   await Promise.all([page.goto(baseUrl, { waitUntil: 'domcontentloaded' }), ...webAnalytics]);
 
-  await page.getByRole('button', { name: '건너뛰기' }).click({ timeout: 10000 });
+  await page.getByRole('button', { name: '건너뛰기', exact: true }).click({ timeout: 10000 });
   await submitPhrase(page, '천천히 해도 괜찮다');
   await page.getByText('천천히 해도 괜찮다', { exact: true }).waitFor();
   await page.getByRole('button', { name: '오늘의 문장 되새기기' }).click();
   await page.getByRole('button', { name: '오늘도 되새겼어요' }).waitFor();
 
-  state.phrase = null;
+  await assertDeletionFlow(page, state);
+
   state.rejectCreate = true;
-  await page.reload({ waitUntil: 'domcontentloaded' });
   await submitPhrase(page, '실패할 문장');
   await page.getByText('test create rejected', { exact: true }).waitFor();
 
@@ -74,6 +76,42 @@ async function runSmokeTest() {
     await assertNativeAnalytics(browser, 'android');
   }
   await browser.close();
+}
+
+async function assertDeletionFlow(page, state) {
+  const oldUserId = await page.evaluate(() => {
+    localStorage.setItem('dandani_test_cache', 'stored data');
+    return localStorage.getItem('dandani_user_id');
+  });
+  const openConfirmation = async () => {
+    await page.getByRole('button', { name: '설정', exact: true }).click();
+    await page.getByRole('menuitem', { name: '내 데이터 삭제' }).click();
+  };
+  await openConfirmation();
+  await page.getByText(/삭제한 데이터는 복구할 수 없어요/).waitFor();
+  await page.getByRole('button', { name: '취소' }).click();
+  if (state.deleteUser) throw new Error('Cancel sent a deletion request');
+
+  state.rejectDelete = true;
+  await openConfirmation();
+  await page.getByRole('button', { name: '삭제하기' }).click();
+  await page.getByRole('alert').filter({ hasText: '삭제를 확인하지 못했어요' }).waitFor();
+  if (await page.evaluate(() => localStorage.getItem('dandani_user_id')) !== oldUserId) {
+    throw new Error('Failed deletion cleared identity');
+  }
+
+  state.rejectDelete = false;
+  const navigation = page.waitForEvent('framenavigated', frame => frame === page.mainFrame());
+  await page.getByRole('button', { name: '삭제하기' }).click();
+  await navigation;
+  await page.getByRole('button', { name: '건너뛰기', exact: true }).click({ timeout: 10000 });
+  const { userId, cached } = await page.evaluate(() => ({
+    userId: localStorage.getItem('dandani_user_id'),
+    cached: localStorage.getItem('dandani_test_cache'),
+  }));
+  if (state.deleteUser !== oldUserId || !userId || userId === oldUserId || cached !== null) {
+    throw new Error('Deletion did not use the existing ID and reset local data');
+  }
 }
 
 async function blockExternalRequests(context) {
@@ -121,6 +159,12 @@ async function submitPhrase(page, text) {
 async function respondToApi(route, state) {
   const pathname = new URL(route.request().url()).pathname;
   if (pathname === '/api/analytics/event') return fulfill(route, { success: true });
+  if (pathname === '/api/me' && route.request().method() === 'DELETE') {
+    state.deleteUser = route.request().headers()['x-user-id'];
+    if (state.rejectDelete) return fulfill(route, { error: 'Test deletion rejected' }, 500);
+    state.phrase = null;
+    return fulfill(route, { deleted: { daily_phrases: 1 } });
+  }
   if (pathname === '/api/nuv') return fulfill(route, { balance: 0 });
   if (pathname.startsWith('/api/phrases')) return respondToPhraseApi(route, state);
   return fulfill(route, { error: 'Unexpected test route' }, 404);

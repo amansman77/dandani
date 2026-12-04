@@ -1,3 +1,4 @@
+import { sendUserWrite } from '../api/user-writes';
 import { getUserId } from '../utils/userId';
 import { getClientTimeHeaders } from '../utils/clientTime';
 import { API_URL } from '../api/config';
@@ -87,7 +88,7 @@ export async function logEvent(eventType, eventData = {}) {
     const mappedEvent = POSTHOG_EVENT_MAP[eventType];
     if (mappedEvent) logPostHogEvent(mappedEvent, { ...eventData, event_type: eventType });
     if (!BACKEND_ALLOWED_EVENT_TYPES.has(eventType)) return;
-    const response = await fetch(`${API_URL}/api/analytics/event`, {
+    const response = await sendUserWrite(`${API_URL}/api/analytics/event`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
