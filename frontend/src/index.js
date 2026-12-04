@@ -5,6 +5,7 @@ import CssBaseline from '@mui/material/CssBaseline';
 import { PostHogProvider } from 'posthog-js/react';
 import App from './App';
 import { initAnalytics } from './analytics/analytics';
+import { loadGoogleAnalytics, shouldLoadThirdPartyAnalytics } from './analytics/third-party-analytics';
 import { COLOR, FONT } from './theme/tokens';
 
 // 팔레트엔 원래 Story Feed 시절 색(파랑 #3f7198 / 빨강 #df4846 / 초록 …)이
@@ -43,8 +44,8 @@ const theme = createTheme({
 const posthogApiKey = process.env.REACT_APP_POSTHOG_KEY;
 const posthogHost = process.env.REACT_APP_POSTHOG_HOST || 'https://us.i.posthog.com';
 
-// PostHog API Key 확인 (프로덕션에서도 경고 표시)
-if (!posthogApiKey) {
+const useThirdPartyAnalytics = shouldLoadThirdPartyAnalytics();
+if (useThirdPartyAnalytics && !posthogApiKey) {
   console.warn('[PostHog] REACT_APP_POSTHOG_KEY is not set. PostHog analytics will not work.');
 }
 
@@ -55,10 +56,6 @@ const posthogOptions = {
   capture_pageleave: true, // 페이지 이탈 캡처
   autocapture: true, // 자동 이벤트 캡처 활성화
   loaded: (posthog) => {
-    console.log('[PostHog] Initialized successfully', { 
-      apiKey: posthogApiKey ? `${posthogApiKey.substring(0, 10)}...` : 'MISSING',
-      host: posthogHost 
-    });
     // PostHog 인스턴스를 window에 명시적으로 설정
     if (typeof window !== 'undefined') {
       window.posthog = posthog;
@@ -70,20 +67,23 @@ const posthogOptions = {
   },
 };
 
+loadGoogleAnalytics();
 // PostHog가 뜨든 안 뜨든(광고 차단·추적 방지) 우리 방문 기록은 남아야 한다.
 initAnalytics();
 
+const app = (
+  <ThemeProvider theme={theme}>
+    <CssBaseline />
+    <App />
+  </ThemeProvider>
+);
 const root = ReactDOM.createRoot(document.getElementById('root'));
 root.render(
   <React.StrictMode>
-    <PostHogProvider 
-      apiKey={posthogApiKey}
-      options={posthogOptions}
-    >
-      <ThemeProvider theme={theme}>
-        <CssBaseline />
-        <App />
-      </ThemeProvider>
-    </PostHogProvider>
+    {useThirdPartyAnalytics ? (
+      <PostHogProvider apiKey={posthogApiKey} options={posthogOptions}>
+        {app}
+      </PostHogProvider>
+    ) : app}
   </React.StrictMode>
-); 
+);

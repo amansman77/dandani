@@ -1,6 +1,7 @@
 import { writeFirstUTMOnce } from './posthog-first-utm';
 import { getCurrentUTM } from './attribution';
 import { logEvent, logPostHogEvent } from './analytics-transport';
+import { shouldLoadThirdPartyAnalytics } from './third-party-analytics';
 export { logEvent } from './analytics-transport';
 
 // 챌린지·실천·AI 상담·timefold 이벤트를 남기던 함수들이 여기 있었다. 그 화면이
@@ -75,6 +76,7 @@ export const initAnalytics = () => {
   // 안 남았다. 그 사용자는 "N번째 아침"이 영원히 1에 머물렀고, 캠페인 리포트
   // 에서도 방문 자체가 통째로 빠졌다(실제 사용자 제보로 발견).
   logPageVisit('app_load');
+  if (!shouldLoadThirdPartyAnalytics()) return;
 
   // first_utm_*는 PostHog Person 속성이라 PostHog가 떠야만 쓸 수 있다.
   // 이건 못 써도 서비스에 영향이 없으므로 기다리다 포기해도 된다.
