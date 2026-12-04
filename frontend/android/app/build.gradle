@@ -3,8 +3,18 @@ apply plugin: 'com.android.application'
 // keystore.properties 파일 로드
 def keystorePropertiesFile = rootProject.file("keystore.properties")
 def keystoreProperties = new Properties()
-if (keystorePropertiesFile.exists()) {
-    keystoreProperties.load(new FileInputStream(keystorePropertiesFile))
+def uploadKeystore = System.getenv('DANDANI_AAB_KEYSTORE')
+if (uploadKeystore != null) {
+    def uploadPassword = System.getenv('DANDANI_AAB_STORE_PASSWORD')
+    if (!uploadKeystore || !uploadPassword) {
+        throw new GradleException('업로드 키스토어 경로와 암호를 확인하세요.')
+    }
+    keystoreProperties['storeFile'] = uploadKeystore
+    keystoreProperties['storePassword'] = uploadPassword
+    keystoreProperties['keyAlias'] = 'upload'
+    keystoreProperties['keyPassword'] = uploadPassword
+} else if (keystorePropertiesFile.exists()) {
+    keystorePropertiesFile.withInputStream { keystoreProperties.load(it) }
 }
 
 android {
@@ -27,11 +37,17 @@ android {
     // 서명 설정
     signingConfigs {
         release {
-            if (keystorePropertiesFile.exists()) {
+            if (uploadKeystore != null || keystorePropertiesFile.exists()) {
                 // storeFile 경로를 rootProject 기준으로 해석
                 def keystoreFile = rootProject.file(keystoreProperties['storeFile'])
+                if (uploadKeystore != null && !keystoreFile.isFile()) {
+                    throw new GradleException('업로드 키스토어 파일을 확인하세요.')
+                }
                 if (keystoreFile.exists()) {
                     storeFile keystoreFile
+                    if (uploadKeystore != null) {
+                        storeType 'PKCS12'
+                    }
                     storePassword keystoreProperties['storePassword']
                     keyAlias keystoreProperties['keyAlias']
                     keyPassword keystoreProperties['keyPassword']
