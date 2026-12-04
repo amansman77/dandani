@@ -39,10 +39,12 @@ function PhraseEditor({
           : <>매일 아침 나에게 되새기고 싶은<br />한 문장을 적어보세요.</>}
       </Phrase>
       {!cameFromPicker && <ExamplePhrases onSelect={onExampleSelect} />}
-      <TextField fullWidth multiline minRows={2} autoFocus={Boolean(cameFromPicker) && !isEditing}
+      <TextField id="phrase-editor-input" fullWidth multiline minRows={2} autoFocus={Boolean(cameFromPicker) && !isEditing}
         value={inputValue} onChange={event => setInputValue(event.target.value)}
         placeholder="예: 행복한 일은 매일 있다고 생각한다"
+        helperText="작성한 문장은 가명으로 다른 사람에게 보일 수 있어요."
         sx={{ mb: 3, maxWidth: 420, position: 'relative',
+          '& .MuiFormHelperText-root': { mx: 0, textAlign: 'center', color: COLOR.text.muted },
           '& .MuiOutlinedInput-root': { background: 'rgba(255,255,255,0.6)', fontFamily: FONT.serif } }} />
       <Button disableRipple disabled={!inputValue.trim() || submitting} onClick={onSubmit} sx={submitStyle}>
         {submitting ? <Loader small /> : (isEditing ? '이 문장으로 바꿀게요' : '이 문장으로 시작할게요')}

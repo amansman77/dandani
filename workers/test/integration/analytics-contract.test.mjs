@@ -32,6 +32,26 @@ test('invalid initial creation does not produce a phrase_start event', async t =
   assert.deepEqual(results, [{ event_type: 'page_visit' }]);
 });
 
+test('analytics stores coarse device classes and no IPv4 or IPv6 address', async t => {
+  const app = await createApp(t);
+  const clients = [
+    ['ios', '192.0.2.14', 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15'],
+    ['android', '2001:db8::14', 'Mozilla/5.0 (Linux; Android 15; Test Model) AppleWebKit/537.36'],
+    ['macos', '2001:db8::15', 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36'],
+    ['unknown', '192.0.2.15', null],
+  ];
+  for (const [, ip, agent] of clients) {
+    const headers = { 'Content-Type': 'application/json', 'CF-Connecting-IP': ip };
+    if (agent) headers['User-Agent'] = agent;
+    const response = await app.mf.dispatchFetch('http://localhost/api/analytics/event', {
+      method: 'POST', headers, body: JSON.stringify({ event_type: 'page_visit' }),
+    });
+    assert.equal(response.status, 200);
+  }
+  const { results } = await app.db.prepare('SELECT user_agent, ip_address FROM user_events ORDER BY id').all();
+  assert.deepEqual(results, clients.map(([deviceClass]) => ({ user_agent: deviceClass, ip_address: null })));
+});
+
 async function seedEvents(db) {
   const fixtures = [
     ['same-korean-day', 'page_visit', '2026-09-09 23:59:59'],

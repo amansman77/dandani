@@ -11,6 +11,7 @@ const shouldStartServer = !process.env.BASE_URL;
 // 아래에서 가로챈다. 예전엔 /api/phrases와 /api/nuv/…만 가로채서 /api/nuv와
 // /api/analytics/event가 운영 Worker로 나갔다 — CI가 돌 때마다 운영 D1에 방문이 남았다.
 const TEST_API_ORIGIN = 'http://dandani-api.e2e.invalid';
+const TEST_POSTHOG_ORIGIN = 'https://posthog.e2e.invalid';
 let server;
 
 try {
@@ -19,7 +20,8 @@ try {
       cwd: repositoryRoot,
       env: {
         ...process.env, BROWSER: 'none', PORT: '4173',
-        REACT_APP_API_URL: TEST_API_ORIGIN, REACT_APP_POSTHOG_KEY: '',
+        REACT_APP_API_URL: TEST_API_ORIGIN, REACT_APP_POSTHOG_KEY: 'phc_e2e_placeholder',
+        REACT_APP_POSTHOG_HOST: TEST_POSTHOG_ORIGIN,
       },
       stdio: 'inherit',
     });
@@ -33,6 +35,7 @@ try {
 async function runSmokeTest() {
   const browser = await chromium.launch();
   const context = await browser.newContext({ ...devices['iPhone 13'] });
+  if (shouldStartServer) await blockExternalRequests(context);
   const page = await context.newPage();
   const pageErrors = [];
   const state = { phrase: null, rejectCreate: false };
@@ -44,7 +47,11 @@ async function runSmokeTest() {
   });
   // BASE_URL로 이미 배포된 미리보기를 검사할 때는 API 주소가 다르므로 호스트와 상관없이 가로챈다.
   await page.route('**/api/**', (route) => respondToApi(route, state));
-  await page.goto(baseUrl, { waitUntil: 'domcontentloaded' });
+  const webAnalytics = shouldStartServer ? [
+    page.waitForRequest(request => new URL(request.url()).hostname === 'www.googletagmanager.com'),
+    page.waitForRequest(request => new URL(request.url()).origin === TEST_POSTHOG_ORIGIN),
+  ] : [];
+  await Promise.all([page.goto(baseUrl, { waitUntil: 'domcontentloaded' }), ...webAnalytics]);
 
   await page.getByRole('button', { name: '건너뛰기' }).click({ timeout: 10000 });
   await submitPhrase(page, '천천히 해도 괜찮다');
@@ -62,13 +69,51 @@ async function runSmokeTest() {
   if (productionRequests.length > 0) {
     throw new Error(`Requests reached the production API: ${productionRequests.join('; ')}`);
   }
+  if (shouldStartServer) {
+    await assertNativeAnalytics(browser, 'ios');
+    await assertNativeAnalytics(browser, 'android');
+  }
   await browser.close();
+}
+
+async function blockExternalRequests(context) {
+  const origin = new URL(baseUrl).origin;
+  await context.route(url => url.origin !== origin, route => route.abort());
+}
+
+async function assertNativeAnalytics(browser, platform) {
+  const context = await browser.newContext();
+  try {
+    await blockExternalRequests(context);
+    await context.addInitScript(nativePlatform => {
+      if (nativePlatform === 'android') window.androidBridge = { postMessage() {} };
+      else window.webkit = { messageHandlers: { bridge: { postMessage() {} } } };
+    }, platform);
+    const page = await context.newPage();
+    const externalAnalytics = [];
+    page.on('request', request => {
+      const { hostname, origin } = new URL(request.url());
+      if (/(^|\.)(googletagmanager\.com|posthog\.com)$/.test(hostname) || origin === TEST_POSTHOG_ORIGIN) {
+        externalAnalytics.push(hostname);
+      }
+    });
+    await page.route(`${TEST_API_ORIGIN}/api/**`, route => respondToApi(route, { phrase: null }));
+    const visit = page.waitForResponse(response =>
+      response.url() === `${TEST_API_ORIGIN}/api/analytics/event` && response.status() === 200);
+    await page.goto(baseUrl, { waitUntil: 'networkidle' });
+    await visit;
+    if (await page.evaluate(() => Boolean(window.posthog))) throw new Error(`PostHog initialized on ${platform}`);
+    if (externalAnalytics.length) throw new Error(`External analytics requested on ${platform}: ${externalAnalytics.join(', ')}`);
+  } finally {
+    await context.close();
+  }
 }
 
 async function submitPhrase(page, text) {
   const writeOwnButton = page.getByRole('button', { name: '마음에 드는 게 없나요? 직접 쓸래요' });
   await writeOwnButton.waitFor();
   await writeOwnButton.click();
+  await page.getByText('작성한 문장은 가명으로 다른 사람에게 보일 수 있어요.', { exact: true }).waitFor();
   await page.getByPlaceholder('예: 행복한 일은 매일 있다고 생각한다').fill(text);
   await page.getByRole('button', { name: '이 문장으로 시작할게요' }).click();
 }

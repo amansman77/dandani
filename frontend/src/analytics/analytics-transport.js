@@ -1,6 +1,7 @@
 import { getUserId } from '../utils/userId';
 import { getClientTimeHeaders } from '../utils/clientTime';
 import { API_URL } from '../api/config';
+import { shouldLoadThirdPartyAnalytics } from './third-party-analytics';
 
 const POSTHOG_WAIT_MS = 3000;
 const POSTHOG_POLL_MS = 100;
@@ -72,7 +73,7 @@ function tryCapture(eventName, properties) {
 }
 
 export function logPostHogEvent(eventName, properties = {}) {
-  if (typeof window === 'undefined' || tryCapture(eventName, properties)) return;
+  if (!shouldLoadThirdPartyAnalytics() || tryCapture(eventName, properties)) return;
   let elapsed = 0;
   const timer = setInterval(() => {
     elapsed += POSTHOG_POLL_MS;

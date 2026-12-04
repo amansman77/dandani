@@ -52,6 +52,16 @@ export function getRequiredUserId(request) {
   return userId.trim();
 }
 
+function getDeviceClass(userAgent) {
+  if (/\bAndroid\b/i.test(userAgent)) return 'android';
+  if (/\b(?:iPhone|iPad|iPod)\b/i.test(userAgent)) return 'ios';
+  if (/\bWindows NT\b/i.test(userAgent)) return 'windows';
+  if (/\bMacintosh\b/i.test(userAgent)) return 'macos';
+  if (/\bCrOS\b/i.test(userAgent)) return 'chromeos';
+  if (/\bLinux\b/i.test(userAgent)) return 'linux';
+  return 'unknown';
+}
+
 export async function logUserEvent(env, request, eventType, eventData = {}) {
   try {
     if (!ALLOWED_EVENT_TYPES.includes(eventType)) {
@@ -61,24 +71,17 @@ export async function logUserEvent(env, request, eventType, eventData = {}) {
 
     const userId = request.headers.get('X-User-ID') || 'anonymous';
     const sessionId = request.headers.get('X-Session-ID') || `session_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
-    const userAgent = request.headers.get('User-Agent') || '';
-    const ipAddress = request.headers.get('CF-Connecting-IP') || 'unknown';
-
-    const maskedIp = ipAddress.replace(/\d+\.\d+\.\d+\.\d+/, (match) => {
-      const parts = match.split('.');
-      return `${parts[0]}.${parts[1]}.xxx.xxx`;
-    });
+    const deviceClass = getDeviceClass(request.headers.get('User-Agent') || '');
 
     await env.DB.prepare(`
-      INSERT INTO user_events (user_id, event_type, event_data, session_id, user_agent, ip_address)
-      VALUES (?, ?, ?, ?, ?, ?)
+      INSERT INTO user_events (user_id, event_type, event_data, session_id, user_agent)
+      VALUES (?, ?, ?, ?, ?)
     `).bind(
       userId,
       eventType,
       JSON.stringify(eventData),
       sessionId,
-      userAgent,
-      maskedIp
+      deviceClass
     ).run();
   } catch (error) {
     console.error({ event: 'analytics_write_failed', error_type: error.name });

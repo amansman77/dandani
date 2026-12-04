@@ -51,6 +51,20 @@ test('PostHog capture failure does not prevent the backend visit', () => {
   expect(fetch).toHaveBeenCalledTimes(1);
 });
 
+test('native visits still reach the backend and never call PostHog', () => {
+  const { Capacitor } = require('@capacitor/core');
+  jest.spyOn(Capacitor, 'isNativePlatform').mockReturnValue(true);
+  window.posthog = { identify: jest.fn(), capture: jest.fn(), people: { set_once: jest.fn() } };
+  analytics.initAnalytics();
+  analytics.logOnboardingComplete();
+  jest.runOnlyPendingTimers();
+
+  expect(fetch).toHaveBeenCalledTimes(2);
+  expect(window.posthog.identify).not.toHaveBeenCalled();
+  expect(window.posthog.capture).not.toHaveBeenCalled();
+  expect(window.posthog.people.set_once).not.toHaveBeenCalled();
+});
+
 
 test('a fresh visit and phrase creation send the same generated identity', async () => {
   fetch.mockResolvedValue({ ok: true, json: async () => ({ id: 'created-phrase' }) });

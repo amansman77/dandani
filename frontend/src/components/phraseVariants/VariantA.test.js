@@ -34,3 +34,10 @@ test('the editor disables empty submissions', async () => {
   const submit = Array.from(container.querySelectorAll('button')).find(button => button.textContent === '이 문장으로 시작할게요');
   expect(submit.disabled).toBe(true);
 });
+
+test('the sentence input describes pseudonymous visibility before submission', async () => {
+  await act(async () => root.render(<VariantA inputValue="새 문장" />));
+  const input = container.querySelector('textarea[placeholder]');
+  const notice = document.getElementById(input.getAttribute('aria-describedby'));
+  expect(notice?.textContent).toBe('작성한 문장은 가명으로 다른 사람에게 보일 수 있어요.');
+});
