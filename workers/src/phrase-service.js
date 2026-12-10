@@ -4,6 +4,7 @@ import { getRequiredUserId, logUserEvent } from './core.js';
 import { getNickname } from './nickname-service.js';
 import { awardNuvForLog } from './nuv-service.js';
 import { beatThreeDaysState } from './beat-three-days.js';
+import { COMMUNITY_POOL_PHRASES } from './community-pool.js';
 
 function generateId(prefix) {
   return `${prefix}_${Date.now()}_${Math.random().toString(36).substring(2, 11)}`;
@@ -105,16 +106,19 @@ export async function retirePhrase(env, phraseId, request) {
   return { success: true };
 }
 
+// 준비된 문장 풀에서 고른 문장만 내보낸다. 이용자가 직접 쓴 문장은 다른 이용자에게
+// 배포하지 않는다(community-pool.js). 가명(getNickname)은 user_id 해시로 자동 생성된다.
 export async function getCommunityPhrases(env, request) {
   const userId = getRequiredUserId(request);
+  const marks = COMMUNITY_POOL_PHRASES.map(() => '?').join(', ');
 
   const { results: phrases } = await env.DB.prepare(`
     SELECT id, user_id, phrase
     FROM daily_phrases
-    WHERE status = 'active' AND user_id != ?
+    WHERE status = 'active' AND user_id != ? AND phrase IN (${marks})
     ORDER BY started_at DESC
     LIMIT 20
-  `).bind(userId).all();
+  `).bind(userId, ...COMMUNITY_POOL_PHRASES).all();
 
   const items = [];
   for (const p of phrases) {
