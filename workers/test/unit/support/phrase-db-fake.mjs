@@ -100,7 +100,9 @@ function executeAll(state, sql, values) {
     return { results: state.phrases.filter((item) => item.user_id === values[0]).toReversed() };
   }
   if (sql.includes("WHERE status = 'active' AND user_id != ?")) {
-    return { results: state.phrases.filter((item) => item.status === 'active' && item.user_id !== values[0]) };
+    const pool = new Set(values.slice(1));
+    return { results: state.phrases.filter((item) => item.status === 'active'
+      && item.user_id !== values[0] && (!sql.includes('phrase IN (') || pool.has(item.phrase))) };
   }
   if (sql.includes('SELECT COUNT(*) as cnt FROM daily_phrase_logs WHERE phrase_id = ?')) {
     return { results: [{ cnt: state.logs.filter((item) => item.phrase_id === values[0]).length }] };
