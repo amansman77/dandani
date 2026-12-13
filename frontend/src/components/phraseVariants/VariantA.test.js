@@ -35,9 +35,9 @@ test('the editor disables empty submissions', async () => {
   expect(submit.disabled).toBe(true);
 });
 
-test('the sentence input describes pseudonymous visibility before submission', async () => {
+test('the phrase input explains that only matching prepared phrases are shown with a pseudonym', async () => {
   await act(async () => root.render(<VariantA inputValue="새 문장" />));
   const input = container.querySelector('textarea[placeholder]');
   const notice = document.getElementById(input.getAttribute('aria-describedby'));
-  expect(notice?.textContent).toBe('작성한 문장은 가명으로 다른 사람에게 보일 수 있어요.');
+  expect(notice?.textContent).toBe('‘다른 사람들의 아침’에는 단단이가 준비한 문장과 일치하는 문장만 가명과 함께 표시돼요.');
 });

@@ -157,7 +157,7 @@ async function submitPhrase(page, text) {
   const writeOwnButton = page.getByRole('button', { name: '마음에 드는 게 없나요? 직접 쓸래요' });
   await writeOwnButton.waitFor();
   await writeOwnButton.click();
-  await page.getByText('작성한 문장은 가명으로 다른 사람에게 보일 수 있어요.', { exact: true }).waitFor();
+  await page.getByText('‘다른 사람들의 아침’에는 단단이가 준비한 문장과 일치하는 문장만 가명과 함께 표시돼요.', { exact: true }).waitFor();
   await page.getByPlaceholder('예: 행복한 일은 매일 있다고 생각한다').fill(text);
   await page.getByRole('button', { name: '이 문장으로 시작할게요' }).click();
 }
