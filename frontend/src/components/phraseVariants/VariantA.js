@@ -42,7 +42,7 @@ function PhraseEditor({
       <TextField id="phrase-editor-input" fullWidth multiline minRows={2} autoFocus={Boolean(cameFromPicker) && !isEditing}
         value={inputValue} onChange={event => setInputValue(event.target.value)}
         placeholder="예: 행복한 일은 매일 있다고 생각한다"
-        helperText="작성한 문장은 가명으로 다른 사람에게 보일 수 있어요."
+        helperText="‘다른 사람들의 아침’에는 단단이가 준비한 문장과 일치하는 문장만 가명과 함께 표시돼요."
         sx={{ mb: 3, maxWidth: 420, position: 'relative',
           '& .MuiFormHelperText-root': { mx: 0, textAlign: 'center', color: COLOR.text.muted },
           '& .MuiOutlinedInput-root': { background: 'rgba(255,255,255,0.6)', fontFamily: FONT.serif } }} />
