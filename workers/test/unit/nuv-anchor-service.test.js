@@ -157,7 +157,24 @@ test('a Nuv holder without a salt fails the seal instead of vanishing from it', 
   const environment = createEnvironment();
   environment.addNuv.run('n1', 'ghost', '2026-09-28', '2026-09-28 01:00:00');
 
-  await assert.rejects(sealLedger(environment.env, SEAL_AT), /ghost/);
+  await assert.rejects(sealLedger(environment.env, SEAL_AT), {
+    message: /^nuv_accounts에 salt가 없는 누브 보유자: uid_[0-9a-f]{8}$/,
+  });
+});
+
+test('missing postcard salts report up to five distinct masked holders', async () => {
+  const environment = createEnvironment();
+  const users = Array.from({ length: 7 }, (_, index) => `holder-${index}`);
+  for (const user of users) {
+    environment.addPostcard.run(user, user, '문장', '2026-09-28', 0, 1,
+      '2026-09-28 01:00:00', '2026-09-28 01:00:00');
+  }
+  environment.addPostcard.run('extra', users[0], '다른 문장', '2026-09-27', 0, 2,
+    '2026-09-27 01:00:00', '2026-09-27 01:00:00');
+
+  await assert.rejects(sealLedger(environment.env, SEAL_AT), {
+    message: /^nuv_accounts에 salt가 없는 엽서 보유자: (uid_[0-9a-f]{8}, ){4}uid_[0-9a-f]{8} 외 2명$/,
+  });
 });
 
 test('an empty ledger seals nothing', async () => {

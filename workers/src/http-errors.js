@@ -6,6 +6,10 @@ export class HttpError extends Error {
   }
 }
 
+export function isUserDeletedError(error) {
+  return String(error?.message ?? error).includes('user_deleted');
+}
+
 export async function readJson(request) {
   try {
     return await request.json();

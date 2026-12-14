@@ -1,4 +1,4 @@
-import { HttpError } from './http-errors.js';
+import { HttpError, isUserDeletedError } from './http-errors.js';
 
 export const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -69,7 +69,7 @@ export async function logUserEvent(env, request, eventType, eventData = {}) {
       return;
     }
 
-    const userId = request.headers.get('X-User-ID') || 'anonymous';
+    const userId = request.headers.get('X-User-ID')?.trim() || 'anonymous';
     const sessionId = request.headers.get('X-Session-ID') || `session_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
     const deviceClass = getDeviceClass(request.headers.get('User-Agent') || '');
 
@@ -84,6 +84,7 @@ export async function logUserEvent(env, request, eventType, eventData = {}) {
       deviceClass
     ).run();
   } catch (error) {
+    if (isUserDeletedError(error)) return;
     console.error({ event: 'analytics_write_failed', error_type: error.name });
   }
 }
