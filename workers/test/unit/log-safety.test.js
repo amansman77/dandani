@@ -16,3 +16,9 @@ test('redacts app IDs embedded in error text while preserving existing masks', (
     'failed: "uid_redacted", "uid_redacted" (uid_0d398ff4, user_settings)',
   );
 });
+
+test('redacts UUID user IDs in full alongside legacy IDs', () => {
+  const uuid = 'USER_01234567-89AB-4DEF-8123-456789ABCDEF';
+  assert.equal(redactUserIds(`owner=${uuid}; previous=${userId}`),
+    'owner=uid_redacted; previous=uid_redacted');
+});

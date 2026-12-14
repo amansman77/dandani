@@ -32,6 +32,21 @@ test('invalid initial creation does not produce a phrase_start event', async t =
   assert.deepEqual(results, [{ event_type: 'page_visit' }]);
 });
 
+test('UUID user IDs can start a phrase and record a daily log', async t => {
+  const app = await createApp(t);
+  const user = 'user_01234567-89ab-4def-8123-456789abcdef';
+  const created = await request(app, '/api/phrases', { user, body: { phrase: '되새길 문장' } });
+  assert.equal(created.status, 200);
+  const logPath = `/api/phrases/${created.body.id}/log`;
+  assert.equal((await request(app, logPath, { body: {} })).status, 404);
+  const logged = await request(app, logPath, { user, body: {} });
+  assert.equal(logged.status, 200);
+  assert.equal(logged.body.logged_days, 1);
+  const log = await app.db.prepare('SELECT user_id FROM daily_phrase_logs WHERE phrase_id = ?')
+    .bind(created.body.id).first();
+  assert.equal(log.user_id, user);
+});
+
 test('analytics stores coarse device classes and no IPv4 or IPv6 address', async t => {
   const app = await createApp(t);
   const clients = [
