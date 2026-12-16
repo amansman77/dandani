@@ -25,8 +25,8 @@
     <nav aria-label="언어"><a href="#english" lang="en">English</a></nav>
     <section lang="ko">
     <h1>단단이 개인정보 처리방침</h1>
-    <p>시행일 2026-12-04</p>
-    <p><strong>[변경 예고] 2026-12-17부터 "다른 사람들의 아침"(§2)에는 이용자가 직접 쓴 문장이 표시되지 않고, 단단이가 준비한 문장 중 이용자가 고른 문장만 자동 생성 가명, 되새긴 일수와 함께 표시됩니다. 서버가 문장을 저장하는 점은 그대로입니다(§1). 이용자에게 공개되는 범위가 줄어드는 변경입니다. 이 표시 제한은 2026-12-10부터 이미 적용되어 있습니다(실제 처리가 아래 §2 본문보다 좁습니다). §2 본문은 2026-12-17에 교체됩니다.</strong></p>
+    <p>시행일 2026-12-17</p>
+    <p><strong>[정정·개정 안내] 2026-12-17 개정: ① 운영 현황 파악을 위해 통계 수치를 Discord·NVIDIA로 보내는 처리를 제3절에 명시했습니다(이전 문서에 빠져 있던 설명을 바로잡은 것이며, 사용자 ID 원문과 문장은 보내지 않습니다). ② 삭제 직후 지연된 요청으로 기록이 되살아나지 않도록 삭제한 사용자 ID를 48시간만 보관하는 삭제 표지를 제1·4·5절에 명시했습니다. ③ 제6절(안전성 확보조치)의 표현을 실제에 맞게 구체화했습니다. ④ 웹사이트의 Cloudflare Web Analytics(방문 수 집계, 쿠키 없음)를 제3절에 명시했습니다. 이용자의 권리나 보호 수준을 낮추는 변경은 없습니다. 이전 버전이 필요하시면 <a href="mailto:support@yetimates.com">지원팀</a>으로 문의해 주세요.</strong></p>
     <p>Yetimates가 운영하는 단단이는 필요한 문장을 골라 매일 아침 되새길 수 있는 서비스입니다. 회원가입 없이 이용할 수 있으며, 앱이나 브라우저에 저장된 무작위 사용자 ID로 기록을 연결합니다. 서비스 이용을 위해 이름, 이메일 주소, 전화번호를 입력받지 않습니다.</p>
     <h2>1. 처리 목적, 항목, 보유기간</h2>
     <div class="table-scroll" tabindex="0"><table>
@@ -37,13 +37,14 @@
     <tr><td>되새기기와 누브 장부 제공</td><td>되새긴 날짜, 누브 내역과 누브 수, 누브 날짜 기준 시간대와 봉인용 식별값. 날짜 계산에 기기 시각과 시간대를 사용합니다.</td><td>이용자가 삭제할 때까지</td></tr>
     <tr><td>엽서 발행과 엽서함 제공</td><td>엽서에 담긴 문장, 날짜, 발행번호, 되새긴 일수, 배경과 저장 상태. 이전 버전에서 작성한 실천 기록과 그 내용도 포함됩니다.</td><td>이용자가 삭제할 때까지</td></tr>
     <tr><td>서비스 이용 분석 및 개선</td><td>사용자·세션 ID, 화면 방문과 행동, 문장 ID·되새긴 일수 등 관련 값, 유입 캠페인 정보, 운영체제 계열</td><td>수집일로부터 1년 (매일 자동 삭제). 단, 되새긴 일수 계산에 쓰는 방문 날짜는 1년이 지나면 다른 항목을 지우고 사용자 ID와 날짜만 남겨, 이용자가 삭제할 때까지 보관합니다.</td></tr>
+    <tr><td>삭제 직후 지연 요청으로 기록이 다시 저장되는 것 방지</td><td>삭제한 사용자 ID와 삭제 시각(삭제 표지)</td><td>삭제 후 48시간. 이후 다음 일일 자동 삭제 때 지워집니다(최대 약 3일). 복구 이력에는 지운 날부터 7일 더 남을 수 있습니다(삭제일 기준 최대 약 10일).</td></tr>
     <tr><td>문의 및 권리 행사 처리</td><td>이용자가 이메일로 제공한 연락처, 요청 내용 및 확인에 필요한 정보</td><td>처리 완료 후 지체 없이 삭제 (법령상 보존 의무가 있는 경우 해당 기간까지)</td></tr>
     </tbody></table></div>
     <p>새 자체 이용 기록에는 접속 IP 주소를 저장하지 않으며, User-Agent에서 운영체제 계열만 추출해 저장합니다.</p>
     <p>2026년 12월 4일 이전에는 자체 이용 기록에 접속 IP 주소와 전체 브라우저 정보를 저장했으며, 2026년 12월 4일에 IP 주소를 삭제하고 브라우저 정보를 운영체제 계열로 바꿨습니다. 복구용 이력과 작업 전 백업에 남은 사본은 7일 안에 삭제됩니다.</p>
     <p>2026년 12월 이전에 배포된 앱 버전(iOS 1.0.2, Android 1.0.2 이하)은 업데이트 전까지 Google Analytics와 PostHog로 이용 통계를 전송할 수 있습니다. 최신 버전으로 업데이트하면 전송이 중단됩니다.</p><!-- remove-when-old-app-versions-replaced -->
     <h2>2. 다른 사람들의 아침에 표시되는 정보</h2>
-    <p>직접 쓰거나 고른 문장 중 현재 되새기고 있는 문장은, 다른 이용자가 둘러볼 수 있도록 단단이가 만든 가명, 그 문장을 되새긴 일수와 함께 표시됩니다. <strong>이름·연락처 등 개인을 알아볼 수 있는 내용을 문장에 쓰지 마세요.</strong> 문장을 바꾸거나 해당 문장이 은퇴하면 이전 문장은 새 조회 결과에 표시되지 않습니다. 삭제가 완료되면 저장된 문장이 삭제되어 새 조회 결과에서 즉시 내려갑니다. 이미 다른 이용자가 캡처·공유한 내용은 저희가 삭제할 수 없습니다.</p>
+    <p>직접 쓴 문장은 다른 이용자에게 표시되지 않습니다. 단단이가 준비한 문장 중 이용자가 고른 문장은, 다른 이용자가 둘러볼 수 있도록 단단이가 만든 가명, 그 문장을 되새긴 일수와 함께 표시됩니다. 문장을 바꾸거나 해당 문장이 은퇴하면 이전 문장은 새 조회 결과에 표시되지 않습니다. 삭제가 완료되면 저장된 문장이 삭제되어 새 조회 결과에서 즉시 내려갑니다. 이미 다른 이용자가 캡처·공유한 내용은 저희가 삭제할 수 없습니다.</p>
     <h2>3. 처리위탁 및 국외 이전</h2>
     <p>서비스 운영을 위해 아래와 같이 개인정보 처리를 위탁하며, 이 과정에서 개인정보가 국외로 이전될 수 있습니다. 이전받는 업체에 대한 문의는 <a href="mailto:support@yetimates.com">단단이 지원팀</a>으로 보내 주세요.</p>
     <div class="table-scroll" tabindex="0"><table>
@@ -53,14 +54,16 @@
     </tbody></table></div>
     <p>개인정보 보호법 제28조의8 제1항에 따라 이용자와의 계약 이행에 필요한 개인정보 처리위탁·보관을 위해 국외로 이전하며, 그 내용을 이 처리방침에 공개합니다. Cloudflare로의 이전을 거부하려면 앱과 웹사이트 이용을 중단하거나 제4절에 따라 삭제를 요청하실 수 있습니다. Cloudflare로의 이전 없이 서비스를 이용할 수 없습니다.</p>
     <p>단단이는 앱과 웹에서 서비스 이용 분석을 위해 단단이 자체 이용 기록을 처리합니다.</p>
-    <p>이용자가 직접 공유를 선택할 때만 문장·링크·엽서 이미지가 선택한 서비스로 전달됩니다. 저희가 먼저 제3자에게 제공하지 않습니다.</p>
+    <p>웹사이트에는 Cloudflare Web Analytics(Cloudflare, Inc.)가 설치되어 있어, 쿠키를 사용하지 않고 방문 수와 페이지 조회 같은 집계 통계만 확인합니다. 이 통계는 개별 이용자를 식별하거나 단단이의 사용자 ID와 연결해 보지 않습니다.</p>
+    <p>운영 현황을 파악하기 위해, 방문자·문장 작성·되새기기 인원수 같은 통계 수치와 유입 채널 이름을 Discord(Discord Inc.)로 보내 알림을 받고, 같은 통계 수치를 NVIDIA(NVIDIA Corporation)의 AI 서비스로 보내 요약을 받습니다. 두 업체는 주로 미국에서 정보를 처리하며, 보관 기간과 이용 방식은 각 업체의 정책에 따릅니다. 이 과정에서 사용자 ID 원문, 이용자가 쓰거나 고른 문장, 개별 이용 기록은 보내지 않도록 처리하고 있습니다. 유입 채널은 저희가 미리 등록한 이름만 표시하고 그 밖의 값은 '기타'로 보내며, 인원이 5명 미만인 통계는 구체적 숫자 대신 '5명 미만'으로 보냅니다. 서비스 오류 알림에는 사용자 ID 원문이 아니라 일부를 변환해 가린 값만 포함될 수 있습니다.</p>
+    <p>이용자가 직접 공유를 선택할 때만 문장·링크·엽서 이미지가 선택한 서비스로 전달됩니다. 이용자의 사용자 ID 원문, 문장, 개별 기록을 저희가 먼저 제3자에게 제공하지 않습니다.</p>
     <h2>4. 정보주체 권리와 행사 방법</h2>
     <p>데이터를 삭제하려면 먼저 앱 또는 웹에서 <strong>설정 → 내 데이터 삭제</strong>를 이용해 주세요. 열람·정정·삭제·처리정지·동의 철회 요청은 <a href="mailto:support@yetimates.com">support@yetimates.com</a>으로도 보낼 수 있습니다.</p>
-    <p>이메일로 삭제를 요청하려면 제목에 <strong>삭제 요청</strong>을 적고, 지원팀의 안내에 따라 사용자 ID와 앱 화면 캡처(예: 문장 기록 화면)를 보내 주세요. 지원팀은 화면 캡처로 본인 확인을 거친 후 삭제하며, 확인 후 10일 이내에 요청을 처리하고 결과를 알려 드립니다. 삭제 범위는 사용자 ID와 이에 연결되는 문장, 되새기기·누브·엽서, 이전 버전 기록 및 자체 이용 기록입니다. 앱에서 삭제하면 이 기기의 단단이 저장 데이터도 지워집니다. 이용자는 단단이에서 삭제한 기록을 복구할 수 없습니다.</p>
+    <p>이메일로 삭제를 요청하려면 제목에 <strong>삭제 요청</strong>을 적고, 지원팀의 안내에 따라 사용자 ID와 앱 화면 캡처(예: 문장 기록 화면)를 보내 주세요. 지원팀은 화면 캡처로 본인 확인을 거친 후 삭제하며, 확인 후 10일 이내에 요청을 처리하고 결과를 알려 드립니다. 삭제 범위는 사용자 ID와 이에 연결되는 문장, 되새기기·누브·엽서, 이전 버전 기록 및 자체 이용 기록입니다. 앱에서 삭제하면 이 기기의 단단이 저장 데이터도 지워집니다. 이용자는 단단이에서 삭제한 기록을 복구할 수 없습니다. 삭제한 뒤 48시간 동안은, 삭제 직후 지연되어 도착하는 저장 요청으로 기록이 되살아나지 않도록 삭제한 사용자 ID와 삭제 시각만 남겨 두고 해당 ID의 저장 요청을 거부합니다.</p>
     <h2>5. 파기 절차와 방법</h2>
-    <p>보유기간이 지나거나 삭제 요청이 확인되면 해당 항목을 확인한 뒤 서비스 데이터베이스에서 지체 없이 삭제합니다. 법령에 따라 보존해야 하는 항목은 해당 기간 동안 별도로 보관한 뒤 파기합니다. Workers Free 요금제에서 Cloudflare D1의 시점 복구 이력(Time Travel)은 7일간 보관되며, 삭제된 데이터는 삭제일로부터 7일이 지나면 복구 이력에서도 제거됩니다.</p>
+    <p>보유기간이 지나거나 삭제 요청이 확인되면 해당 항목을 확인한 뒤 서비스 데이터베이스에서 지체 없이 삭제합니다. 법령에 따라 보존해야 하는 항목은 해당 기간 동안 별도로 보관한 뒤 파기합니다. Workers Free 요금제에서 Cloudflare D1의 시점 복구 이력(Time Travel)은 7일간 보관되며, 삭제된 데이터는 삭제일로부터 7일이 지나면 복구 이력에서도 제거됩니다. 삭제 표지는 위 48시간 뒤 지워지며, 지운 날부터 7일이 지나면 복구 이력에서도 제거되므로 삭제일 기준 최대 약 10일 뒤에는 남지 않습니다.</p>
     <h2>6. 안전성 확보조치</h2>
-    <p>앱과 웹사이트에서 운영 API로 전송하는 개인정보는 HTTPS로 암호화합니다. D1은 Worker의 데이터베이스 바인딩을 통해 접근하고, 운영용 API는 권한 확인을 거칩니다.</p>
+    <p>앱과 웹사이트에서 운영 API로 전송하는 개인정보는 HTTPS로 암호화합니다. D1은 Worker의 데이터베이스 바인딩을 통해 접근하고, 운영자 전용 관리 기능(관리자 API)은 별도의 권한 확인을 거칩니다. 이용자의 기록은 이용자별로 무작위로 만든 사용자 ID로 구분하므로, 사용자 ID는 타인에게 알려 주지 마세요. 운영 알림과 서버 로그에는 사용자 ID 원문이 남지 않도록 가려서 처리합니다.</p>
     <h2>7. 만 14세 미만 아동</h2>
     <p>단단이는 만 14세 이상 이용자를 대상으로 합니다. 만 14세 미만 아동의 개인정보를 알고 수집하지 않으며, 만 14세 미만으로 확인되는 경우 해당 정보를 삭제합니다. 보호자께서 아동이 이용한 사실을 알게 되면 <a href="mailto:support@yetimates.com">support@yetimates.com</a>으로 연락해 주세요.</p>
     <h2>8. 처리방침 변경 고지</h2>
@@ -70,8 +73,8 @@
     </section>
     <section id="english" lang="en">
     <h1>Privacy Policy</h1>
-    <p>Effective date December 4, 2026</p>
-    <p><strong>[Notice of change] Starting December 17, 2026, "Other people's mornings" (section 2) will not show sentences users wrote themselves. It will show only sentences chosen from those Dandani prepared, with an automatically generated pseudonym and the number of days reflected. The server still stores your sentence (section 1). This change reduces what is shown to other users. This restriction has already applied since December 10, 2026, so actual processing is narrower than the text of section 2 below. Section 2 will be replaced on December 17, 2026.</strong></p>
+    <p>Effective date December 17, 2026</p>
+    <p><strong>[Correction and update notice] Updated December 17, 2026: (1) Section 3 now states that we send statistics to Discord and NVIDIA to monitor the service. This corrects an omission in the earlier version; raw user IDs and your sentences are not sent. (2) Sections 1, 4 and 5 now describe a deletion marker that keeps a deleted user ID for only 48 hours so that delayed requests cannot bring deleted records back. (3) Section 6 (Safeguards) is worded more precisely. (4) Section 3 now states that the website uses Cloudflare Web Analytics (aggregate visit counts, no cookies). None of these changes lowers your rights or the level of protection. If you need an earlier version, contact <a href="mailto:support@yetimates.com">Dandani support</a>.</strong></p>
     <p>Dandani, operated by Yetimates, helps you choose a sentence and reflect on it each morning. You can use it without creating an account. A randomly generated user ID stored by your app or browser links your records. We do not ask you to enter a name, email address, or phone number to use the service.</p>
     <h2>1. Purposes, data, and retention</h2>
     <div class="table-scroll" tabindex="0"><table>
@@ -82,13 +85,14 @@
     <tr><td>Provide reflections and the Nuv ledger</td><td>Reflection dates, Nuv transactions and totals, Nuv time zone, and a value used to seal the ledger. We use device time and time zone to calculate dates.</td><td>Until you delete it</td></tr>
     <tr><td>Issue postcards and provide saved postcards</td><td>Sentence, date, issue number, reflection days, background and saved status. This includes practice records and their content from earlier versions.</td><td>Until you delete it</td></tr>
     <tr><td>Analyze and improve the service</td><td>User and session IDs, screen visits and actions, details such as sentence ID and reflection days, referral campaign, and operating system family</td><td>One year from collection (deleted automatically each day). Visit dates used to count reflection days keep only the user ID and date after one year, until you delete your data.</td></tr>
+    <tr><td>Prevent records from being saved again by delayed requests right after deletion</td><td>The deleted user ID and deletion time (deletion marker)</td><td>48 hours after deletion; removed in the next daily automatic cleanup (up to about 3 days). It may remain in recovery history for seven more days after removal (up to about 10 days after deletion).</td></tr>
     <tr><td>Respond to inquiries and rights requests</td><td>Contact details, request details and verification information you provide by email</td><td>Deleted without delay after the request is resolved, unless the law requires longer retention</td></tr>
     </tbody></table></div>
     <p>New first-party usage records store the operating system family derived from the User-Agent. They do not store the connection IP address.</p>
     <p>Before December 4, 2026, we stored connection IP addresses and full browser information in first-party usage records. On December 4, 2026 we deleted the IP addresses and reduced browser information to the operating system family. Copies in recovery history and in the pre-change backup are deleted within 7 days.</p>
     <p>App versions released before December 2026 (iOS 1.0.2, Android 1.0.2 and earlier) may send usage statistics to Google Analytics and PostHog until you update. Updating to the latest version stops this.</p><!-- remove-when-old-app-versions-replaced -->
     <h2>2. Community phrases</h2>
-    <p>To help other users discover sentences, we may show the sentence you are currently reflecting on, whether you chose it or wrote it. It appears with a generated pseudonym and the number of days you have reflected on it. <strong>Do not include identifying information such as names or contact details in a sentence.</strong> Once you change or retire a sentence, it stops appearing in new community results. Once deletion is complete, the stored sentence is removed from new results immediately. We cannot remove copies other users have already captured or shared.</p>
+    <p>To help other users discover sentences, we may show the sentence you are currently reflecting on only if you chose it from the sentences Dandani prepared. Sentences you write yourself are not shown to other users. It appears with a generated pseudonym and the number of days you have reflected on it. <strong>Do not include identifying information such as names or contact details in a sentence.</strong> Once you change or retire a sentence, it stops appearing in new community results. Once deletion is complete, the stored sentence is removed from new results immediately. We cannot remove copies other users have already captured or shared.</p>
     <h2>3. Service providers and international transfers</h2>
     <p>We entrust the processing below to service providers to operate Dandani. This may involve international transfers. For questions about recipients, email <a href="mailto:support@yetimates.com">Dandani support</a>.</p>
     <div class="table-scroll" tabindex="0"><table>
@@ -98,14 +102,16 @@
     </tbody></table></div>
     <p>Under Article 28-8(1) of the Personal Information Protection Act, we disclose in this policy that we transfer personal information overseas for outsourced processing and storage necessary to perform our contract with you. You can decline transfers to Cloudflare by stopping use of the app and website or by requesting deletion as described in section 4. Those transfers are required to provide the service.</p>
     <p>Dandani processes first-party usage records to analyze how people use the app and website.</p>
-    <p>When you choose to share, the sentence, link, or postcard image is sent to the service you select. We do not initiate those transfers.</p>
+    <p>The website uses Cloudflare Web Analytics (Cloudflare, Inc.), which does not use cookies, to view only aggregate statistics such as visit counts and page views. We do not use it to identify individual users or to link visits to a Dandani user ID.</p>
+    <p>To monitor how the service is doing, we send statistics, such as the number of visitors and of people who wrote or reflected on a sentence, together with the name of the referral channel, to Discord (Discord Inc.) for notifications, and send the same statistics to the AI service of NVIDIA (NVIDIA Corporation) for a summary. Both providers process data mainly in the United States, and retention and use follow each provider's own policies. We are set up not to send your raw user ID, the sentences you write or choose, or individual usage records. Referral channels appear by name only if we have registered them in advance; any other value is sent as "Other". Statistics for fewer than 5 people are sent as "fewer than 5" instead of exact numbers. Service error alerts may include a partly transformed, masked value instead of the raw user ID.</p>
+    <p>When you choose to share, the sentence, link, or postcard image is sent to the service you select. We do not initiate those transfers. We do not provide your raw user ID, your sentences, or your individual records to third parties on our own initiative.</p>
     <h2>4. Your rights and how to exercise them</h2>
     <p>To delete your data, first use <strong>Settings → Delete my data</strong> (설정 → 내 데이터 삭제) in the app or on the website. You can also email <a href="mailto:support@yetimates.com">support@yetimates.com</a> to request access, correction, deletion, suspension of processing, or withdrawal of consent.</p>
-    <p>For deletion by email, use <strong>Deletion request</strong> as the subject and follow support’s instructions for sending your user ID and a screenshot from the app (for example, the phrase history screen). Support verifies your identity using the screenshot before deleting your data. We will handle the request and let you know the outcome within 10 days of verification. Deletion covers your user ID and linked sentences, reflections, Nuv and postcard records, records from earlier versions, and first-party usage records. In-app deletion also clears Dandani data stored on this device. You cannot restore deleted records through Dandani.</p>
+    <p>For deletion by email, use <strong>Deletion request</strong> as the subject and follow support’s instructions for sending your user ID and a screenshot from the app (for example, the phrase history screen). Support verifies your identity using the screenshot before deleting your data. We will handle the request and let you know the outcome within 10 days of verification. Deletion covers your user ID and linked sentences, reflections, Nuv and postcard records, records from earlier versions, and first-party usage records. In-app deletion also clears Dandani data stored on this device. You cannot restore deleted records through Dandani. For 48 hours after deletion, we keep only the deleted user ID and the deletion time, and reject save requests for that ID, so that delayed requests cannot bring deleted records back.</p>
     <h2>5. Deletion procedures and methods</h2>
-    <p>When a retention period expires or we verify a deletion request, we identify the relevant records and delete them from the service database without delay. Where the law requires retention, we keep those records separately until the required period expires, then destroy them. On the Workers Free plan, Cloudflare D1 keeps seven days of point-in-time recovery history (Time Travel). Deleted data drops out of that history seven days after deletion.</p>
+    <p>When a retention period expires or we verify a deletion request, we identify the relevant records and delete them from the service database without delay. Where the law requires retention, we keep those records separately until the required period expires, then destroy them. On the Workers Free plan, Cloudflare D1 keeps seven days of point-in-time recovery history (Time Travel). Deleted data drops out of that history seven days after deletion. The deletion marker is removed after the 48 hours above and drops out of recovery history seven days after that removal, so nothing remains after about 10 days from deletion at most.</p>
     <h2>6. Safeguards</h2>
-    <p>Personal information sent from the app and website to the production API is encrypted in transit using HTTPS. The Worker uses a database binding to access D1, and administrative API endpoints check authorization.</p>
+    <p>Personal information sent from the app and website to the production API is encrypted in transit using HTTPS. The Worker uses a database binding to access D1, and administrator-only management functions (administrative API) require separate authorization. Each user's records are identified by a randomly generated user ID, so please do not share your user ID with anyone. Operational alerts and server logs are processed so that raw user IDs are masked.</p>
     <h2>7. Children under 14</h2>
     <p>Dandani is intended for people aged 14 and over. We do not knowingly collect personal information from children under 14. When we learn that a user is under 14, we delete their information. Parents or guardians who learn that a child used Dandani can contact <a href="mailto:support@yetimates.com">support@yetimates.com</a>.</p>
     <h2>8. Changes to this policy</h2>
