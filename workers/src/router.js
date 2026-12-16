@@ -1,5 +1,5 @@
 import { corsHeaders, jsonResponse, logUserEvent } from './core.js';
-import { HttpError, readJson } from './http-errors.js';
+import { HttpError, isUserDeletedError, readJson } from './http-errors.js';
 import { ADMIN_PATHS, requireAdmin } from './admin-auth.js';
 import { handleAdminGet } from './admin-router.js';
 import { createPhrase, replacePhrase } from './phrase-mutations.js';
@@ -82,7 +82,10 @@ export async function handleRequest(request, env) {
     }
     return jsonResponse({ error: 'Method Not Allowed' }, 405);
   } catch (error) {
-    if (error instanceof HttpError) return jsonResponse({ error: error.message }, error.status);
+    const httpError = isUserDeletedError(error)
+      ? new HttpError(409, '삭제된 계정이에요. 앱을 새로 시작해 주세요.')
+      : error;
+    if (httpError instanceof HttpError) return jsonResponse({ error: httpError.message }, httpError.status);
     // Boundary catch: do not expose SQL, upstream payloads or secrets to clients/logs.
     const requestId = crypto.randomUUID();
     console.error({ event: 'request_failed', request_id: requestId, error_type: error.name });

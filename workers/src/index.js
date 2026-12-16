@@ -4,6 +4,7 @@ import { formatDiscordMessage, sendDiscordMessage } from './discord-service.js';
 import { generateDailyInsight, formatInsightMessage } from './insight-service.js';
 import { handleRequest } from './router.js';
 import { formatSealMessage, sealLedger } from './nuv-anchor-service.js';
+import { redactUserIds } from './log-safety.js';
 
 // 기존 cron trigger 한 슬롯을 공유하고 UTC 시/분으로 작업을 분기한다.
 const REPORT_UTC_HOUR = 9;
@@ -11,14 +12,23 @@ const REPORT_UTC_MINUTE = 0;
 const EVENT_CLEANUP_UTC_HOUR = 9;
 const EVENT_CLEANUP_UTC_MINUTE = 30;
 const EVENT_RETENTION_WINDOW = '-365 days';
-const EVENT_CLEANUP_BATCH_SIZE = 500;
-const EVENT_CLEANUP_MAX_BATCHES = 10;
+const TOMBSTONE_RETENTION_WINDOW = '-48 hours';
+const CLEANUP_BATCH_SIZE = 500;
+const CLEANUP_MAX_BATCHES = 10;
 const INSIGHT_UTC_HOUR = 22;
 const INSIGHT_UTC_MINUTE = 30;
 const SEAL_UTC_HOUR = 15;
 const SEAL_UTC_MINUTE = 30;
 
-async function sendErrorToDiscord(env, title, error) {
+function cronErrorDetails(event, error) {
+  return {
+    event,
+    error_type: redactUserIds(String(error?.name ?? 'Error')),
+    message: redactUserIds(String(error?.message ?? error)),
+  };
+}
+
+async function sendErrorToDiscord(env, title, redactedMessage) {
   try {
     const errorMessage = {
       content: `❌ **${title}**`,
@@ -29,7 +39,7 @@ async function sendErrorToDiscord(env, title, error) {
           fields: [
             {
               name: '에러 메시지',
-              value: `\`\`\`${error.message}\`\`\``,
+              value: `\`\`\`${redactedMessage}\`\`\``,
               inline: false
             },
             {
@@ -45,8 +55,14 @@ async function sendErrorToDiscord(env, title, error) {
 
     await sendDiscordMessage(env, errorMessage);
   } catch (discordError) {
-    console.error('에러 메시지 전송도 실패:', discordError);
+    console.error(cronErrorDetails('discord_error_notification_failed', discordError));
   }
+}
+
+async function reportCronFailure(env, event, title, error) {
+  const details = cronErrorDetails(event, error);
+  console.error(details);
+  await sendErrorToDiscord(env, title, details.message);
 }
 
 async function runDailyReport(env) {
@@ -59,8 +75,7 @@ async function runDailyReport(env) {
 
     console.log('일일 보고서 전송 완료:', result);
   } catch (error) {
-    console.error('일일 보고서 Cron Job 실패:', error);
-    await sendErrorToDiscord(env, '단단이 일일 보고서 전송 실패', error);
+    await reportCronFailure(env, 'daily_report_failed', '단단이 일일 보고서 전송 실패', error);
   }
 }
 
@@ -76,7 +91,7 @@ async function deleteExpiredUsageEvents(db, scheduled) {
       ORDER BY created_at, id
       LIMIT ?
     )
-  `).bind(scheduled.toISOString(), EVENT_RETENTION_WINDOW, EVENT_CLEANUP_BATCH_SIZE);
+  `).bind(scheduled.toISOString(), EVENT_RETENTION_WINDOW, CLEANUP_BATCH_SIZE);
   const deleteBatch = db.prepare(`
     DELETE FROM user_events
     WHERE id IN (
@@ -85,21 +100,41 @@ async function deleteExpiredUsageEvents(db, scheduled) {
       ORDER BY created_at, id
       LIMIT ?
     )
-  `).bind(scheduled.toISOString(), EVENT_RETENTION_WINDOW, EVENT_CLEANUP_BATCH_SIZE);
+  `).bind(scheduled.toISOString(), EVENT_RETENTION_WINDOW, CLEANUP_BATCH_SIZE);
 
   let deleted = 0;
   let scrubbed = 0;
-  for (let batch = 0; batch < EVENT_CLEANUP_MAX_BATCHES; batch += 1) {
+  for (let batch = 0; batch < CLEANUP_MAX_BATCHES; batch += 1) {
     const { meta } = await deleteBatch.run();
     deleted += meta.changes;
-    if (meta.changes < EVENT_CLEANUP_BATCH_SIZE) break;
+    if (meta.changes < CLEANUP_BATCH_SIZE) break;
   }
-  for (let batch = 0; batch < EVENT_CLEANUP_MAX_BATCHES; batch += 1) {
+  for (let batch = 0; batch < CLEANUP_MAX_BATCHES; batch += 1) {
     const { meta } = await scrubVisits.run();
     scrubbed += meta.changes;
-    if (meta.changes < EVENT_CLEANUP_BATCH_SIZE) break;
+    if (meta.changes < CLEANUP_BATCH_SIZE) break;
   }
   console.log({ event: 'usage_event_retention_completed', scheduled_at: scheduled.toISOString(), deleted, scrubbed });
+}
+
+async function deleteExpiredTombstones(db, scheduled) {
+  const deleteBatch = db.prepare(`
+    DELETE FROM deleted_user_tombstones
+    WHERE user_id IN (
+      SELECT user_id FROM deleted_user_tombstones
+      WHERE deleted_at < datetime(?, ?)
+      ORDER BY deleted_at, user_id
+      LIMIT ?
+    )
+  `).bind(scheduled.toISOString(), TOMBSTONE_RETENTION_WINDOW, CLEANUP_BATCH_SIZE);
+
+  let deleted = 0;
+  for (let batch = 0; batch < CLEANUP_MAX_BATCHES; batch += 1) {
+    const { meta } = await deleteBatch.run();
+    deleted += meta.changes;
+    if (meta.changes < CLEANUP_BATCH_SIZE) break;
+  }
+  console.log({ event: 'deleted_user_tombstone_retention_completed', scheduled_at: scheduled.toISOString(), deleted });
 }
 
 async function runLedgerSeal(env, scheduled) {
@@ -111,8 +146,7 @@ async function runLedgerSeal(env, scheduled) {
     }
     await sendDiscordMessage(env, formatSealMessage(seal));
   } catch (error) {
-    console.error('누브 장부 봉인 실패:', error);
-    await sendErrorToDiscord(env, '누브 장부 봉인 실패', error);
+    await reportCronFailure(env, 'ledger_seal_failed', '누브 장부 봉인 실패', error);
   }
 }
 
@@ -130,8 +164,7 @@ async function runDailyInsight(env) {
 
     console.log('일일 인사이트 전송 완료:', result);
   } catch (error) {
-    console.error('일일 인사이트 Cron Job 실패:', error);
-    await sendErrorToDiscord(env, '단단이 일일 인사이트 전송 실패', error);
+    await reportCronFailure(env, 'daily_insight_failed', '단단이 일일 인사이트 전송 실패', error);
   }
 }
 
@@ -159,6 +192,7 @@ export default {
     }
     if (hour === EVENT_CLEANUP_UTC_HOUR && minute === EVENT_CLEANUP_UTC_MINUTE) {
       await deleteExpiredUsageEvents(env.DB, scheduled);
+      await deleteExpiredTombstones(env.DB, scheduled);
       return;
     }
     console.log('해당 시각엔 예약된 작업 없음 (no-op):', scheduled.toISOString());

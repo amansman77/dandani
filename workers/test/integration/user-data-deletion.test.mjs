@@ -66,9 +66,16 @@ test('deletes linked data atomically, preserves other users and returns zero on 
   assert.deepEqual((await app.db.prepare('SELECT id, author_id, content FROM stories ORDER BY id').all()).results,
     [{ id: 'other', author_id: 'other', content: '삭제할 본문' }, { id: 'owner', author_id: null, content: '' }]);
   assert.deepEqual((await request(app, '/api/phrases/community', { user: 'other' })).body.items, []);
+  await app.db.prepare("UPDATE deleted_user_tombstones SET deleted_at = '2000-01-01 00:00:00' WHERE user_id = 'owner'").run();
   const retry = await request(app, route, { method, user: 'owner' });
   assert.equal(retry.status, 200);
+  assert.deepEqual(Object.keys(retry.body.deleted), Object.keys(body.deleted));
+  assert.ok(!('deleted_user_tombstones' in retry.body.deleted));
   assert.ok(Object.values(retry.body.deleted).every(count => count === 0));
+  assert.equal(await app.db.prepare(`
+    SELECT count(*) FROM deleted_user_tombstones
+    WHERE user_id = 'owner' AND deleted_at > '2000-01-01 00:00:00'
+  `).first('count(*)'), 1);
 });
 
 test('rejects a missing or shared anonymous ID and rolls back on DB failure', async t => {
@@ -83,6 +90,7 @@ test('rejects a missing or shared anonymous ID and rolls back on DB failure', as
     BEGIN SELECT RAISE(ABORT, 'test rollback'); END;
   `).run();
   assert.equal((await request(app, route, { method, user: 'owner' })).status, 500);
+  assert.equal(await app.db.prepare('SELECT user_id FROM deleted_user_tombstones').first(), null);
   assert.equal((await request(app, '/api/phrases/history', { user: 'owner' })).body.phrases.length, 1);
   const preflight = await app.mf.dispatchFetch('http://localhost/api/me', { method: 'OPTIONS' });
   assert.match(preflight.headers.get('Access-Control-Allow-Methods'), /\bDELETE\b/);

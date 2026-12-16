@@ -1,6 +1,7 @@
 import { StandardMerkleTree } from '@openzeppelin/merkle-tree';
 import { keccak256 } from 'ethereum-cryptography/keccak.js';
 import { bytesToHex, concatBytes, hexToBytes, utf8ToBytes } from 'ethereum-cryptography/utils.js';
+import { maskUserId } from './log-safety.js';
 import { dateIn } from './phrase-dates.js';
 
 // 누브 장부 봉인.
@@ -26,6 +27,17 @@ const LEAF_ENCODING = ['bytes32', 'uint256'];
 export const POSTCARD_LEAF_ENCODING = ['bytes32', 'uint256', 'bytes32'];
 const EMPTY_ROOT = `0x${'00'.repeat(32)}`;
 const HOUR_MS = 60 * 60 * 1000;
+const MAX_REPORTED_HOLDERS = 5;
+
+function requireHolderSalts(rows, holderType) {
+  const unsalted = [...new Set(rows.filter(row => !row.salt).map(row => row.user_id))];
+  if (unsalted.length === 0) return;
+
+  const masks = unsalted.slice(0, MAX_REPORTED_HOLDERS).map(maskUserId).join(', ');
+  const remaining = unsalted.length - MAX_REPORTED_HOLDERS;
+  const suffix = remaining > 0 ? ` 외 ${remaining}명` : '';
+  throw new Error(`nuv_accounts에 salt가 없는 ${holderType} 보유자: ${masks}${suffix}`);
+}
 
 // 사용자 ID를 salt로 가린 값. 증명을 공유해도 내부 ID가 드러나지 않는다.
 export function commitmentOf(userId, salt) {
@@ -53,10 +65,7 @@ export async function buildLedgerTree(env, cutoffAt) {
   if (results.length === 0) return null;
 
   // salt 없는 사람을 조용히 빼면 그 사람의 누브가 봉인에서 사라진다.
-  const unsalted = results.filter(row => !row.salt).map(row => row.user_id);
-  if (unsalted.length > 0) {
-    throw new Error(`nuv_accounts에 salt가 없는 누브 보유자: ${unsalted.join(', ')}`);
-  }
+  requireHolderSalts(results, '누브');
 
   const entries = results.map(row => ({
     userId: row.user_id,
@@ -99,10 +108,7 @@ export async function buildPostcardTree(env, cutoffAt) {
   `).bind(cutoffAt).all();
 
   if (results.length === 0) return null;
-  const unsalted = [...new Set(results.filter(row => !row.salt).map(row => row.user_id))];
-  if (unsalted.length > 0) {
-    throw new Error(`nuv_accounts에 salt가 없는 엽서 보유자: ${unsalted.join(', ')}`);
-  }
+  requireHolderSalts(results, '엽서');
 
   const entries = results.map(row => ({
     postcardId: row.id,

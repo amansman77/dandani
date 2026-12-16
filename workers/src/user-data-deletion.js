@@ -44,7 +44,10 @@ export async function deleteUserData(env, request) {
     entries.push([table, db.prepare(`DELETE FROM ${table} WHERE ${condition}`).bind(...presentOwners.map(() => userId))]);
   }
 
-  const results = await db.batch(entries.map(([, statement]) => statement));
+  const [, ...results] = await db.batch([
+    db.prepare('INSERT OR REPLACE INTO deleted_user_tombstones (user_id) VALUES (?)').bind(userId),
+    ...entries.map(([, statement]) => statement),
+  ]);
   const deleted = { stories_anonymized: 0, ...Object.fromEntries([...USER_TABLES, ...Object.keys(LEGACY_OWNERS)].map(table => [table, 0])) };
   entries.forEach(([table], index) => { deleted[table] = results[index].meta.changes; });
   return { deleted };
